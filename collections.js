@@ -4,11 +4,13 @@
  */
 
 document.addEventListener("DOMContentLoaded", () => {
-  const PRIMARY_PHONE = "2348162040699";
+  const getPrimaryPhone = () =>
+    window.BeaLuxeStore ? window.BeaLuxeStore.getPrimaryWhatsapp() : "2348162040699";
   const productsContainer = document.getElementById("collections-grid-container");
+  const filterPillsEl = document.querySelector(".collections-toolbar-wrap .filter-pills");
+  const collectionsHeroDesc = document.querySelector(".collections-hero-desc");
   const searchInput = document.getElementById("collections-search");
   const sortSelect = document.getElementById("collections-sort");
-  const filterButtons = document.querySelectorAll(".filter-btn");
   const resultsCountEl = document.getElementById("results-count-text");
   const spotlightBanner = document.getElementById("category-spotlight");
   const spotlightTitle = document.getElementById("spotlight-title");
@@ -113,10 +115,53 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // ======================================================================
-  // 5. UPDATE ACTIVE FILTER BUTTON
+  // 5. RENDER & UPDATE DYNAMIC FILTER PILLS
   // ======================================================================
+  const renderFilterPills = () => {
+    if (collectionsHeroDesc) {
+      collectionsHeroDesc.textContent = `Browse our full edit of ${PRODUCTS.length} pieces across unisex wear, footwear, bags, perfumes, accessories and home essentials. Each item is thoughtfully sourced and ready for nationwide delivery.`;
+    }
+    if (!filterPillsEl) return;
+
+    const preferredOrder = [
+      ["Unisex Wears", "Unisex Wears"],
+      ["Footwear", "Footwear"],
+      ["Bags", "Bags"],
+      ["Perfumes", "Perfumes"],
+      ["Fashion Accessories", "Accessories"],
+      ["Kitchen Items", "Kitchen"],
+      ["Household Items", "Household"]
+    ];
+
+    const counts = new Map();
+    PRODUCTS.forEach((p) => {
+      if (p.category) counts.set(p.category, (counts.get(p.category) || 0) + 1);
+    });
+
+    const seen = new Set();
+    const categoriesToShow = [];
+    preferredOrder.forEach(([cat, label]) => {
+      seen.add(cat);
+      categoriesToShow.push([cat, label, counts.get(cat) || 0]);
+    });
+    counts.forEach((count, cat) => {
+      if (!seen.has(cat)) {
+        categoriesToShow.push([cat, cat, count]);
+      }
+    });
+
+    filterPillsEl.innerHTML =
+      `<button class="filter-btn${activeCategory === "All" ? " active" : ""}" data-filter="All">All (${PRODUCTS.length})</button>` +
+      categoriesToShow
+        .map(
+          ([cat, label, count]) =>
+            `<button class="filter-btn${activeCategory === cat ? " active" : ""}" data-filter="${cat}">${label} (${count})</button>`
+        )
+        .join("");
+  };
+
   const updateActiveFilterButtons = () => {
-    filterButtons.forEach((btn) => {
+    document.querySelectorAll(".collections-toolbar-wrap .filter-btn").forEach((btn) => {
       if (btn.getAttribute("data-filter") === activeCategory) {
         btn.classList.add("active");
       } else {
@@ -187,7 +232,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const waMsg = encodeURIComponent(
           `Hello Bea Luxe, I would like to inquire about "${item.name}" (Ref: ${item.id}).`
         );
-        const waUrl = `https://wa.me/${PRIMARY_PHONE}?text=${waMsg}`;
+        const waUrl = `https://wa.me/${getPrimaryPhone()}?text=${waMsg}`;
         const detailUrl = `product.html?id=${encodeURIComponent(item.id)}`;
         const isAvailable = item.available !== false;
         const delayClass = `delay-${(index % 4) + 1}`;
@@ -223,6 +268,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <h3 class="product-title" title="${item.name}">
               <a href="${detailUrl}" class="product-title-link">${item.name}</a>
             </h3>
+
+            ${formatPrice(item.price)}
 
             <div class="product-card-actions">
               <a href="${detailUrl}" class="btn-card-details">
@@ -269,14 +316,16 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("collections-filter-bar")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // Event Listeners for Filter Buttons
-  filterButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
+  // Event Listeners for Filter Buttons (Delegated for dynamic pills)
+  if (filterPillsEl) {
+    filterPillsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
       activeCategory = btn.getAttribute("data-filter");
       updateActiveFilterButtons();
       renderCollections();
     });
-  });
+  }
 
   // Search Listener with Debounce
   let searchTimer = null;
@@ -307,7 +356,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Initial render
+  // Initial render & live update sync
+  renderFilterPills();
   updateActiveFilterButtons();
   renderCollections();
+
+  window.addEventListener("bealuxe:store-updated", () => {
+    renderFilterPills();
+    updateActiveFilterButtons();
+    renderCollections();
+  });
 });

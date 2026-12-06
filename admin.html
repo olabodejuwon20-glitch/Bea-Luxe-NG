@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Store Owner Admin — Bea Luxe NG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- ================= 1. OWNER LOGIN SCREEN ================= -->
+  <section id="admin-login-screen" class="admin-login-screen">
+    <div class="login-card">
+      <div class="login-brand">Bea Luxe <span>NG</span></div>
+      <p class="login-subtitle">Sign in to manage products, hero slides, announcements, reviews, and store settings.</p>
+
+      <div id="login-alert" class="alert-box alert-error hidden"></div>
+
+      <form id="admin-login-form">
+        <div class="form-group">
+          <label class="form-label" for="login-email">Owner Email</label>
+          <input type="email" id="login-email" class="form-input" placeholder="owner@bealuxeng.com" required autocomplete="email">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <div style="display: flex; gap: 0.45rem;">
+            <input type="password" id="login-password" class="form-input" placeholder="Enter your admin password" required autocomplete="current-password">
+            <button type="button" id="toggle-login-pw" class="btn btn-secondary btn-sm" aria-label="Show password">Show</button>
+          </div>
+        </div>
+
+        <button type="submit" id="login-submit-btn" class="btn btn-primary btn-full" style="margin-top: 0.5rem;">
+          Sign In to Dashboard
+        </button>
+      </form>
+
+      <div style="margin-top: 1.35rem; text-align: center; font-size: 0.82rem; color: var(--admin-muted);">
+        <a href="index.html" style="color: var(--admin-forest); font-weight: 600; text-decoration: none;">← Back to Bea Luxe Storefront</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2. ADMIN WORKSPACE ================= -->
+  <div id="admin-app" class="hidden">
+    <header class="admin-topbar">
+      <div class="admin-topbar-inner">
+        <div class="admin-title-wrap">
+          <div class="login-brand" style="font-size: 1.2rem; margin: 0;">Bea Luxe <span>NG</span></div>
+          <span class="admin-badge" id="admin-status-badge">Synced</span>
+        </div>
+
+        <div class="admin-top-actions">
+          <button type="button" id="btn-publish-changes" class="btn btn-publish btn-sm" disabled>
+            Publish Live (0)
+          </button>
+          <a href="index.html" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
+            View Store ↗
+          </a>
+          <button type="button" id="btn-admin-logout" class="btn btn-secondary btn-sm">
+            Log Out
+          </button>
+        </div>
+      </div>
+
+      <nav class="admin-tabs-bar" aria-label="Admin Sections">
+        <button type="button" class="admin-tab-btn active" data-tab="overview">Overview</button>
+        <button type="button" class="admin-tab-btn" data-tab="products">Products (<span id="tab-prod-count">0</span>)</button>
+        <button type="button" class="admin-tab-btn" data-tab="hero">Hero &amp; Banner</button>
+        <button type="button" class="admin-tab-btn" data-tab="categories-reviews">Categories &amp; Reviews</button>
+        <button type="button" class="admin-tab-btn" data-tab="story-contact">Story &amp; Contact</button>
+      </nav>
+    </header>
+
+    <main class="admin-main">
+      <!-- Dynamic status / deployment alert -->
+      <div id="admin-global-banner" class="alert-box alert-warning hidden"></div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="admin-tab-panel">
+        <div class="stats-grid" id="overview-stats-grid"></div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Quick Store Actions</h2>
+              <p class="panel-sub">Jump directly to common updates. Changes are batched and go live together when you click Publish Live.</p>
+            </div>
+          </div>
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" id="quick-add-product">+ Add New Product</button>
+            <button type="button" class="btn btn-secondary" data-jump-tab="hero">Edit Top Announcement &amp; Hero</button>
+            <button type="button" class="btn btn-secondary" data-jump-tab="categories-reviews">Edit Reviews &amp; Categories</button>
+            <button type="button" class="btn btn-secondary" data-jump-tab="story-contact">Update WhatsApp Numbers</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Store Price Display Control</h2>
+              <p class="panel-sub">Switch prices On or Off across the homepage, collections archive, product detail pages, and cart drawer.</p>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <strong style="display: block; font-size: 0.92rem;">Display Numeric Prices (₦) to Customers</strong>
+              <span style="font-size: 0.8rem; color: var(--admin-muted);" id="overview-price-hint">Currently hidden — customers inquire via WhatsApp concierge.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-global-prices">
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Data Backup &amp; Export</h2>
+              <p class="panel-sub">Download a local JSON snapshot of your current catalog and site configuration anytime.</p>
+            </div>
+          </div>
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-products">Download products.json</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-config">Download site-config.json</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-reload-remote">Reload Latest Saved Data</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRODUCTS MANAGER -->
+      <section id="tab-products" class="admin-tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Product Catalog</h2>
+              <p class="panel-sub">Add items from phone screenshots, edit details, mark items Sold Out, or highlight pieces on the homepage.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-add-product">+ Add Product</button>
+          </div>
+
+          <div class="products-toolbar">
+            <input type="text" id="admin-prod-search" class="form-input" placeholder="Search by product name, slug, or description..." style="flex: 1; min-width: 220px;">
+            <select id="admin-prod-cat-filter" class="form-select" style="width: auto; min-width: 170px;">
+              <option value="All">All Categories</option>
+            </select>
+            <select id="admin-prod-status-filter" class="form-select" style="width: auto; min-width: 150px;">
+              <option value="all">All Statuses</option>
+              <option value="available">Available Only</option>
+              <option value="soldout">Sold Out Only</option>
+              <option value="featured">Featured Only</option>
+            </select>
+          </div>
+
+          <div id="admin-products-list" class="admin-products-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: HERO & ANNOUNCEMENT -->
+      <section id="tab-hero" class="admin-tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Top Announcement Bar</h2>
+              <p class="panel-sub">Shown at the top of Home, Collections, and Product pages for seasonal greetings or announcements.</p>
+            </div>
+          </div>
+
+          <div class="toggle-row" style="margin-bottom: 1rem;">
+            <div>
+              <strong style="font-size: 0.9rem;">Enable Announcement Banner</strong>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="ann-enabled">
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="ann-text">Announcement Text</label>
+            <input type="text" id="ann-text" class="form-input" placeholder="e.g. 🎄 Merry Christmas & Happy Holidays to all our customers...">
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="ann-link-text">Optional Button/Link Label</label>
+              <input type="text" id="ann-link-text" class="form-input" placeholder="e.g. Shop now (leave blank for text-only)">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ann-link-url">Optional Link Destination</label>
+              <input type="text" id="ann-link-url" class="form-input" placeholder="e.g. #shop or collections.html">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">Banner Color Theme</label>
+            <div class="theme-swatches" id="ann-theme-swatches">
+              <button type="button" class="theme-swatch-btn" data-theme="crimson"><span class="swatch-dot" style="background:#b91c1c;"></span>Holiday Crimson</button>
+              <button type="button" class="theme-swatch-btn" data-theme="forest"><span class="swatch-dot" style="background:#163024;"></span>Bea Luxe Forest</button>
+              <button type="button" class="theme-swatch-btn" data-theme="gold"><span class="swatch-dot" style="background:#9a7b3e;"></span>Warm Gold</button>
+              <button type="button" class="theme-swatch-btn" data-theme="obsidian"><span class="swatch-dot" style="background:#111827;"></span>Minimal Dark</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Hero Copy &amp; Buttons</h2>
+              <p class="panel-sub">Headline and call-to-action buttons shown on the left side of your homepage hero.</p>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="hero-kicker">Kicker Label</label>
+              <input type="text" id="hero-kicker" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="hero-autoplay">Slide Autoplay Delay (Seconds)</label>
+              <input type="number" id="hero-autoplay" class="form-input" min="2" max="20">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hero-headline">Hero Headline</label>
+            <textarea id="hero-headline" class="form-textarea" style="min-height: 62px;"></textarea>
+            <span class="form-hint">Press Enter where you want a line break on the hero banner.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hero-desc">Hero Subtitle</label>
+            <textarea id="hero-desc" class="form-textarea"></textarea>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="hero-cta-primary">Primary Button Text</label>
+              <input type="text" id="hero-cta-primary" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="hero-cta-secondary">Secondary Button Text</label>
+              <input type="text" id="hero-cta-secondary" class="form-input">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Hero Slideshow Banners</h2>
+              <p class="panel-sub">Add, crop, reorder, or link products to the hero slideshow frames.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-add-slide">+ Add Hero Slide</button>
+          </div>
+          <div id="admin-hero-slides-list" class="repeater-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: CATEGORIES & REVIEWS -->
+      <section id="tab-categories-reviews" class="admin-tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Shop by Category Pastel Cards</h2>
+              <p class="panel-sub">Customize the 5 homepage category tiles, counts, pastel colors, and images.</p>
+            </div>
+          </div>
+          <div id="admin-category-cards-list" class="repeater-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Popular Customer Reviews</h2>
+              <p class="panel-sub">Manage verified customer testimonials shown on the homepage.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-add-review">+ Add Review</button>
+          </div>
+          <div id="admin-reviews-list" class="repeater-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: STORY & CONTACT -->
+      <section id="tab-story-contact" class="admin-tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">WhatsApp, Phone &amp; Store Hours</h2>
+              <p class="panel-sub">Synced across all WhatsApp order buttons, the cart checkout builder, and site footers.</p>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="contact-wa-1">Primary WhatsApp Number (International Digits)</label>
+              <input type="text" id="contact-wa-1" class="form-input" placeholder="2348162040699">
+              <span class="form-hint">Country code without +, e.g. 2348162040699</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="contact-phone-1">Primary Display Phone</label>
+              <input type="text" id="contact-phone-1" class="form-input" placeholder="0816 204 0699">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="contact-wa-2">Secondary WhatsApp Number</label>
+              <input type="text" id="contact-wa-2" class="form-input" placeholder="2348159495250">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="contact-phone-2">Secondary Display Phone</label>
+              <input type="text" id="contact-phone-2" class="form-input" placeholder="0815 949 5250">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="contact-hours">Opening Hours</label>
+            <input type="text" id="contact-hours" class="form-input" placeholder="Monday – Saturday: 9:00am – 6:00pm">
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="contact-cta-kicker">CTA Banner Kicker</label>
+              <input type="text" id="contact-cta-kicker" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="contact-cta-title">CTA Banner Headline</label>
+              <input type="text" id="contact-cta-title" class="form-input">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="contact-cta-desc">CTA Banner Description</label>
+            <textarea id="contact-cta-desc" class="form-textarea"></textarea>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">The Bea Luxe Story</h2>
+              <p class="panel-sub">Update the About Us story section and editorial photo on the homepage.</p>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="story-kicker">Section Kicker</label>
+              <input type="text" id="story-kicker" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="story-title">Story Headline</label>
+              <input type="text" id="story-title" class="form-input">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="story-p1">Paragraph 1</label>
+            <textarea id="story-p1" class="form-textarea"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="story-p2">Paragraph 2</label>
+            <textarea id="story-p2" class="form-textarea"></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">Story Section Photo</label>
+            <div class="image-upload-zone">
+              <img id="story-img-preview" class="image-upload-preview" src="" alt="Story preview">
+              <div style="flex: 1;">
+                <input type="text" id="story-img-url" class="form-input" placeholder="Image path or URL" style="margin-bottom: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-upload-story-img">Upload &amp; Crop Photo</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= 3. ADD/EDIT PRODUCT MODAL ================= -->
+  <div id="product-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="panel-title" id="product-modal-title">Add Product</h3>
+        <button type="button" class="modal-close-btn" id="close-product-modal" aria-label="Close">✕</button>
+      </div>
+
+      <form id="product-form">
+        <div class="form-group">
+          <label class="form-label">Product Photo</label>
+          <div class="image-upload-zone">
+            <img id="prod-img-preview" class="image-upload-preview" src="" alt="Product preview">
+            <div style="flex: 1; min-width: 0;">
+              <input type="text" id="prod-image" class="form-input" placeholder="images/my-product.jpg or https://..." required style="margin-bottom: 0.5rem;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-upload-prod-img">Upload &amp; Crop Screenshot</button>
+              <span class="form-hint">Upload phone photos or WhatsApp status screenshots and trim unwanted borders cleanly.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="prod-name">Product Name</label>
+          <input type="text" id="prod-name" class="form-input" placeholder="e.g. Sky Blue Ribbed Skater Dress" required>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="prod-category">Category</label>
+            <select id="prod-category" class="form-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prod-price">Price (₦ NGN — optional)</label>
+            <input type="number" id="prod-price" class="form-input" min="0" step="100" placeholder="e.g. 18500">
+          </div>
+        </div>
+
+        <div class="form-group hidden" id="prod-custom-cat-wrap">
+          <label class="form-label" for="prod-custom-cat">New Category Name</label>
+          <input type="text" id="prod-custom-cat" class="form-input" placeholder="Enter new category name">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="prod-id">Product Slug / ID</label>
+          <input type="text" id="prod-id" class="form-input" placeholder="auto-generated-from-name" required>
+          <span class="form-hint">Used in direct product URLs (e.g. product.html?id=sky-blue-ribbed-skater-dress)</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="prod-desc">Description (shown on Product Details page)</label>
+          <textarea id="prod-desc" class="form-textarea" placeholder="Materials, fit, sizing, or styling notes..."></textarea>
+        </div>
+
+        <div class="form-grid-2" style="margin-bottom: 1.25rem;">
+          <div class="toggle-row">
+            <span style="font-size: 0.85rem; font-weight: 600;">Available / In Stock</span>
+            <label class="switch">
+              <input type="checkbox" id="prod-available" checked>
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <span style="font-size: 0.85rem; font-weight: 600;">Featured on Homepage</span>
+            <label class="switch">
+              <input type="checkbox" id="prod-featured">
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+          <button type="button" class="btn btn-secondary" id="cancel-product-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Product to Draft</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= 4. SCREENSHOT CROPPER MODAL ================= -->
+  <div id="cropper-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cropper-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="panel-title" id="cropper-modal-title">Crop &amp; Optimize Photo</h3>
+        <button type="button" class="modal-close-btn" id="close-cropper-modal" aria-label="Close">✕</button>
+      </div>
+
+      <p style="font-size: 0.82rem; color: var(--admin-muted); margin-bottom: 0.75rem;">
+        Drag across the image to select only the clean product photo (removing any status bars or extra margins).
+      </p>
+
+      <div class="cropper-stage">
+        <canvas id="cropper-canvas"></canvas>
+      </div>
+
+      <div class="crop-ratios">
+        <button type="button" class="btn btn-secondary btn-sm crop-ratio-btn active" data-ratio="free">Free Crop</button>
+        <button type="button" class="btn btn-secondary btn-sm crop-ratio-btn" data-ratio="1">1:1 Product Square</button>
+        <button type="button" class="btn btn-secondary btn-sm crop-ratio-btn" data-ratio="0.8">4:5 Portrait</button>
+        <button type="button" class="btn btn-secondary btn-sm crop-ratio-btn" data-ratio="1.15">Hero Banner</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="crop-reset-btn">Reset Selection</button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <span id="crop-dimensions-label" style="font-size: 0.78rem; color: var(--admin-muted);">Full image selected</span>
+        <div style="display: flex; gap: 0.65rem;">
+          <button type="button" class="btn btn-secondary" id="cancel-cropper-modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="apply-crop-btn">Use Cropped Photo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 5. PUBLISH MODAL ================= -->
+  <div id="publish-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="publish-modal-title">
+    <div class="modal-dialog" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="panel-title" id="publish-modal-title">Publish Live Changes</h3>
+        <button type="button" class="modal-close-btn" id="close-publish-modal" aria-label="Close">✕</button>
+      </div>
+
+      <div id="publish-summary-box" class="alert-box alert-success" style="margin-bottom: 1rem;"></div>
+
+      <div class="form-group">
+        <label class="form-label" for="publish-commit-msg">Update Note (GitHub Commit Message)</label>
+        <input type="text" id="publish-commit-msg" class="form-input" placeholder="e.g. Updated products and announcement banner">
+      </div>
+
+      <div id="publish-error-box" class="alert-box alert-error hidden"></div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.25rem;">
+        <button type="button" class="btn btn-secondary" id="cancel-publish-modal">Cancel</button>
+        <button type="button" class="btn btn-publish" id="confirm-publish-btn">Confirm &amp; Publish to GitHub</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden reusable file picker -->
+  <input type="file" id="hidden-image-picker" accept="image/*" class="hidden">
+
+  <!-- Toast -->
+  <div id="admin-toast" class="admin-toast"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

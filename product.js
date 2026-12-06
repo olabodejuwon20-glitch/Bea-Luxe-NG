@@ -5,7 +5,8 @@
  */
 
 document.addEventListener("DOMContentLoaded", () => {
-  const PRIMARY_PHONE = "2348162040699";
+  const getPrimaryPhone = () =>
+    window.BeaLuxeStore ? window.BeaLuxeStore.getPrimaryWhatsapp() : "2348162040699";
   const detailContainer = document.getElementById("product-detail-container");
   const toastEl = document.getElementById("toast-notification");
 
@@ -144,41 +145,46 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // Get product by ID
+  // Render dynamic product details (runs on load & when live JSON updates)
   const urlParams = new URLSearchParams(window.location.search);
   const productId = urlParams.get("id");
 
-  const product = PRODUCTS.find((p) => p.id === productId);
+  const renderProductDetail = () => {
+    const product = PRODUCTS.find((p) => p.id === productId);
 
-  if (!product) {
-    // Render Not Found
-    detailContainer.innerHTML = `
-      <div class="product-not-found reveal-fade-up">
-        <h2>Piece Not Found</h2>
-        <p>We couldn't locate this piece in our collection. It may have been archived, renamed, or moved.</p>
-        <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-          <a href="collections.html" class="btn-dark">Explore All Collections</a>
-          <a href="index.html" class="btn-primary">Return to Home</a>
+    if (!product) {
+      detailContainer.innerHTML = `
+        <div class="product-not-found reveal-fade-up active">
+          <h2>Piece Not Found</h2>
+          <p>We couldn't locate this piece in our collection. It may have been archived, renamed, or moved.</p>
+          <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+            <a href="collections.html" class="btn-dark">Explore All Collections</a>
+            <a href="index.html" class="btn-primary">Return to Home</a>
+          </div>
         </div>
-      </div>
-    `;
-    return;
-  }
+      `;
+      return;
+    }
 
-  // Update Page Meta
-  document.title = `${product.name} — Bea Luxe NG`;
-  const metaDesc = document.querySelector('meta[name="description"]');
-  if (metaDesc) {
-    metaDesc.setAttribute("content", `${product.name} by Bea Luxe NG: ${product.description}`);
-  }
+    // Update Page Meta
+    document.title = `${product.name} — Bea Luxe NG`;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute("content", `${product.name} by Bea Luxe NG: ${product.description}`);
+    }
 
-  const specsData = getProductSpecs(product);
-  const isAvailable = product.available !== false;
-  const waMsg = encodeURIComponent(
-    `Hello Bea Luxe, I would like to inquire about ordering the "${product.name}" (Ref: ${product.id}). Please share availability and ordering details.`
-  );
-  const waUrl = `https://wa.me/${PRIMARY_PHONE}?text=${waMsg}`;
-  const catUrl = `collections.html?category=${encodeURIComponent(product.category)}`;
+    const specsData = getProductSpecs(product);
+    const isAvailable = product.available !== false;
+    const primaryPhone = getPrimaryPhone();
+    const waMsg = encodeURIComponent(
+      `Hello Bea Luxe, I would like to inquire about ordering the "${product.name}" (Ref: ${product.id}). Please share availability and ordering details.`
+    );
+    const waUrl = `https://wa.me/${primaryPhone}?text=${waMsg}`;
+    const catUrl = `collections.html?category=${encodeURIComponent(product.category)}`;
+    const currSym = window.BeaLuxeStore?.getCurrencySymbol() || "₦";
+    const priceValueHtml = product.price
+      ? `<div class="price-card-value">${currSym}${Number(product.price).toLocaleString()}</div>`
+      : "";
 
   // Render Product Detail
   detailContainer.innerHTML = `
@@ -265,6 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <!-- Concierge Order Box -->
         <div class="price-display-card">
           <span class="price-card-label">Curated Piece</span>
+          ${priceValueHtml}
           <p class="price-card-subtext" style="margin-top: 0.25rem;">
             Every piece is curated with strict attention to quality. Connect directly with our concierge on WhatsApp for instant sizing, close-ups, and ordering.
           </p>
@@ -306,7 +313,7 @@ document.addEventListener("DOMContentLoaded", () => {
           </a>
 
           <div class="product-secondary-actions">
-            <a href="tel:+2348162040699" class="btn-outline-action">
+            <a href="tel:+${primaryPhone}" class="btn-outline-action">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
               </svg>
@@ -454,24 +461,27 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Share Piece Listener
-  document.getElementById("btn-share-piece")?.addEventListener("click", () => {
-    const shareData = {
-      title: `${product.name} — Bea Luxe NG`,
-      text: `Discover ${product.name} from the Bea Luxe NG luxury lifestyle collection.`,
-      url: window.location.href,
-    };
+    document.getElementById("btn-share-piece")?.addEventListener("click", () => {
+      const shareData = {
+        title: `${product.name} — Bea Luxe NG`,
+        text: `Discover ${product.name} from the Bea Luxe NG luxury lifestyle collection.`,
+        url: window.location.href,
+      };
 
-    if (navigator.share) {
-      navigator.share(shareData).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(window.location.href).then(() => {
-        showToast("Product link copied to clipboard!");
-      }).catch(() => {
-        showToast("Unable to copy link.");
-      });
-    }
-  });
+      if (navigator.share) {
+        navigator.share(shareData).catch(() => {});
+      } else {
+        navigator.clipboard.writeText(window.location.href).then(() => {
+          showToast("Product link copied to clipboard!");
+        }).catch(() => {
+          showToast("Unable to copy link.");
+        });
+      }
+    });
+  };
+
+  renderProductDetail();
+  window.addEventListener("bealuxe:store-updated", renderProductDetail);
 
   // Scroll Reveal Observer for Product Page
   const revealElements = document.querySelectorAll(".reveal-fade-up");
@@ -480,7 +490,7 @@ document.addEventListener("DOMContentLoaded", () => {
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-revealed");
+            entry.target.classList.add("active");
             observer.unobserve(entry.target);
           }
         });
@@ -489,6 +499,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     revealElements.forEach((el) => observer.observe(el));
   } else {
-    revealElements.forEach((el) => el.classList.add("is-revealed"));
+    revealElements.forEach((el) => el.classList.add("active"));
   }
 });

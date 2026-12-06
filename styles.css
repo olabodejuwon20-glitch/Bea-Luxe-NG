@@ -1032,11 +1032,18 @@ button, input, textarea {
   color: var(--forest-dark);
 }
 
-.product-price,
-.product-price.on-request,
-.price-card-value,
-.cart-item-price-tag,
-.rec-item-price {
+.product-price {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.75rem;
+}
+
+body:not(.show-prices) .product-price,
+body:not(.show-prices) .product-price.on-request,
+body:not(.show-prices) .price-card-value,
+body:not(.show-prices) .cart-item-price-tag,
+body:not(.show-prices) .rec-item-price {
   display: none !important;
 }
 

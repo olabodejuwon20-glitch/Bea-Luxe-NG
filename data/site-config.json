@@ -1,0 +1,138 @@
+{
+  "display": {
+    "showPrices": false,
+    "currencySymbol": "₦"
+  },
+  "announcement": {
+    "enabled": true,
+    "text": "🎄 Merry Christmas & Happy Holidays to all our customers — Thank you for buying from Bea Luxe NG! ✨",
+    "linkText": "",
+    "linkUrl": "",
+    "theme": "crimson"
+  },
+  "hero": {
+    "kicker": "Bea Luxe NG • Curated Lifestyle",
+    "headline": "Everyday pieces,\nelevated.",
+    "description": "Curated fashion, thoughtful accessories and useful pieces for the way you live.",
+    "primaryCtaText": "Explore the collection",
+    "secondaryCtaText": "Contact Bea Luxe",
+    "autoplaySeconds": 5,
+    "slides": [
+      {
+        "id": "slide-1",
+        "image": "images/hero-slide-1.jpg",
+        "alt": "Bea Luxe NG Sky Blue Ribbed Skater Dress",
+        "badgeText": "Slide 1 • Sky Blue Skater Dress",
+        "linkedProductId": "sky-blue-ribbed-skater-dress",
+        "active": true
+      },
+      {
+        "id": "slide-2",
+        "image": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80",
+        "alt": "Dual-Zone Digital Touch Air Fryer (8.5L) - Bea Luxe NG",
+        "badgeText": "Slide 2 • Dual-Zone Touch Air Fryer",
+        "linkedProductId": "dual-zone-digital-air-fryer",
+        "active": true
+      },
+      {
+        "id": "slide-3",
+        "image": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80",
+        "alt": "Curated Lifestyle Pieces: Folded linen shirt, ceramic vase, perfume & bag",
+        "badgeText": "Slide 3 • Curated Lifestyle Finds",
+        "linkedProductId": "",
+        "active": true
+      }
+    ]
+  },
+  "categoryCards": [
+    {
+      "title": "Women Dresses",
+      "countLabel": "120+ Items",
+      "category": "Unisex Wears",
+      "theme": "card-peach",
+      "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=300&q=80"
+    },
+    {
+      "title": "Tops & T-shirts",
+      "countLabel": "80+ Items",
+      "category": "Unisex Wears",
+      "theme": "card-yellow",
+      "image": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=300&q=80"
+    },
+    {
+      "title": "Denim Wear",
+      "countLabel": "60+ Items",
+      "category": "Unisex Wears",
+      "theme": "card-mint",
+      "image": "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=300&q=80"
+    },
+    {
+      "title": "Shoes & Footwear",
+      "countLabel": "100+ Items",
+      "category": "Footwear",
+      "theme": "card-rose",
+      "image": "https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=300&q=80"
+    },
+    {
+      "title": "Bags & Accessories",
+      "countLabel": "95+ Items",
+      "category": "Bags",
+      "theme": "card-sand",
+      "image": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=300&q=80"
+    }
+  ],
+  "story": {
+    "kicker": "The Bea Luxe Story",
+    "title": "Stylish, useful, carefully chosen.",
+    "paragraphs": [
+      "Bea Luxe NG is a lifestyle store built around a simple idea: the things you use every day should feel considered. That means unisex wears you reach for often, footwear and bags that hold up, fragrance that becomes yours, and home pieces that make an ordinary room feel finished.",
+      "Each piece is selected for how it looks, how it lasts and how easily it fits into real life — then shared with you personally, over WhatsApp, the way a good shopkeeper would."
+    ],
+    "image": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+    "imageAlt": "Woven lifestyle items, leather slides, textured blanket and ceramic bowl"
+  },
+  "reviews": [
+    {
+      "name": "Paul Mbingo",
+      "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80",
+      "date": "Nov 28, 2024",
+      "rating": 5,
+      "verified": true,
+      "quote": "\"We've tried countless luxury stores and Bea Luxe is hands down the most flexible and reliable. Sizing was exact, fabric weights are premium, and everything fits into any wardrobe seamlessly.\""
+    },
+    {
+      "name": "Marion Ngayi",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+      "date": "Sep 11, 2024",
+      "rating": 5,
+      "verified": true,
+      "quote": "\"My wardrobe is officially elevated! Beautiful quality, elegant cuts, and exceptional customer care. Ordering was smooth, and the pieces arrived packaged with so much care.\""
+    },
+    {
+      "name": "Wendy Vanel",
+      "avatar": "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=150&q=80",
+      "date": "Dec 12, 2024",
+      "rating": 5,
+      "verified": true,
+      "quote": "\"The fragrance diffusers and home essentials are like having a personal luxury sanctuary in your home. They're so soothing and long-lasting, everyone who visits asks about them.\""
+    },
+    {
+      "name": "Mercy Mbingo",
+      "avatar": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80",
+      "date": "Feb 17, 2024",
+      "rating": 5,
+      "verified": true,
+      "quote": "\"Ever since my first order, I haven't looked back. The bag and shoes exceeded expectations in both finish and durability. Prompt WhatsApp confirmation and fast delivery!\""
+    }
+  ],
+  "contact": {
+    "primaryWhatsapp": "2348162040699",
+    "primaryPhoneDisplay": "0816 204 0699",
+    "secondaryWhatsapp": "2348159495250",
+    "secondaryPhoneDisplay": "0815 949 5250",
+    "hours": "Monday – Saturday: 9:00am – 6:00pm",
+    "ctaKicker": "Personal Shopping",
+    "ctaTitle": "Not sure where to start? Send us a message.",
+    "ctaDesc": "Tell us what you're looking for and we'll show you what's available, in your size and your budget."
+  }
+}

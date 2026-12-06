@@ -1,0 +1,350 @@
+/**
+ * Bea Luxe NG — Live Storefront Configuration & Catalog Loader
+ * Fetches data/products.json & data/site-config.json cleanly over HTTP with
+ * instant fallback to bundled static markup and products.js when offline.
+ */
+
+window.BeaLuxeStore = (() => {
+  const DEFAULT_CONFIG = {
+    display: { showPrices: false, currencySymbol: '₦' },
+    announcement: {
+      enabled: true,
+      text: '🎄 Merry Christmas & Happy Holidays to all our customers — Thank you for buying from Bea Luxe NG! ✨',
+      linkText: '',
+      linkUrl: '',
+      theme: 'crimson'
+    },
+    contact: {
+      primaryWhatsapp: '2348162040699',
+      primaryPhoneDisplay: '0816 204 0699',
+      secondaryWhatsapp: '2348159495250',
+      secondaryPhoneDisplay: '0815 949 5250',
+      hours: 'Monday – Saturday: 9:00am – 6:00pm'
+    }
+  };
+
+  let currentConfig = DEFAULT_CONFIG;
+
+  const THEME_STYLES = {
+    crimson: 'linear-gradient(90deg, #991b1b 0%, #b91c1c 50%, #991b1b 100%)',
+    forest: 'linear-gradient(90deg, #0e2017 0%, #163024 50%, #0e2017 100%)',
+    gold: 'linear-gradient(90deg, #876831 0%, #a58345 50%, #876831 100%)',
+    obsidian: 'linear-gradient(90deg, #111827 0%, #1f2937 50%, #111827 100%)'
+  };
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeUrl(url) {
+    const raw = String(url || '').trim();
+    if (!raw) return '#';
+    if (raw.startsWith('#') || raw.startsWith('/') || raw.startsWith('http://') || raw.startsWith('https://')) {
+      return raw;
+    }
+    if (/^[a-z0-9][a-z0-9/_\-.?=&%]*$/i.test(raw)) return raw;
+    return '#';
+  }
+
+  function applyGlobalDisplay(cfg) {
+    const showPrices = Boolean(cfg.display && cfg.display.showPrices);
+    document.body.classList.toggle('show-prices', showPrices);
+    document.body.dataset.showPrices = showPrices ? 'true' : 'false';
+  }
+
+  function applyAnnouncement(cfg) {
+    const annEl = document.querySelector('.header-announcement');
+    if (!annEl || !cfg.announcement) return;
+
+    const ann = cfg.announcement;
+    if (ann.enabled === false) {
+      annEl.style.display = 'none';
+      return;
+    }
+
+    annEl.style.display = 'flex';
+    annEl.style.background = THEME_STYLES[ann.theme] || THEME_STYLES.crimson;
+
+    const linkHtml =
+      ann.linkText && ann.linkUrl
+        ? ` <a href="${escapeHtml(sanitizeUrl(ann.linkUrl))}" style="color: #ffffff; text-decoration: underline; margin-left: 0.35rem;">${escapeHtml(ann.linkText)}</a>`
+        : '';
+
+    annEl.innerHTML = `<span>${escapeHtml(ann.text || '')}${linkHtml}</span>`;
+  }
+
+  function applyContactInfo(cfg) {
+    const c = cfg.contact;
+    if (!c) return;
+
+    const primaryWa = String(c.primaryWhatsapp || '2348162040699').replace(/[^0-9]/g, '');
+    const secondaryWa = String(c.secondaryWhatsapp || '2348159495250').replace(/[^0-9]/g, '');
+
+    // Update anchor links using the original static default numbers cleanly
+    document.querySelectorAll('a[href]').forEach((a) => {
+      const href = a.getAttribute('href') || '';
+      if (href.startsWith('https://wa.me/2348162040699')) {
+        a.setAttribute('href', href.replace('2348162040699', primaryWa));
+      } else if (href.startsWith('https://wa.me/2348159495250')) {
+        a.setAttribute('href', href.replace('2348159495250', secondaryWa));
+      } else if (href === 'tel:+2348162040699') {
+        a.setAttribute('href', `tel:+${primaryWa}`);
+        if (/^(\+?234|0\d{2,3})/.test(a.textContent.trim())) {
+          a.textContent = a.textContent.includes('+234')
+            ? `+${primaryWa.slice(0, 3)} ${c.primaryPhoneDisplay?.replace(/^0/, '') || primaryWa.slice(3)}`
+            : (c.primaryPhoneDisplay || primaryWa);
+        }
+      } else if (href === 'tel:+2348159495250') {
+        a.setAttribute('href', `tel:+${secondaryWa}`);
+        if (/^(\+?234|0\d{2,3})/.test(a.textContent.trim())) {
+          a.textContent = c.secondaryPhoneDisplay || secondaryWa;
+        }
+      }
+    });
+
+    // Call CTA text in homepage CTA banner
+    document.querySelectorAll('.btn-cta-call').forEach((btn) => {
+      if (/\d{3}/.test(btn.textContent)) {
+        btn.textContent = `Call ${c.primaryPhoneDisplay || primaryWa}`;
+      }
+    });
+
+    // Opening hours in homepage footer
+    document.querySelectorAll('.site-footer div').forEach((div) => {
+      if (div.children.length === 0 && div.textContent.includes('Monday')) {
+        if (c.hours) div.textContent = c.hours;
+      }
+    });
+
+    // Homepage CTA section copy (#contact)
+    const ctaBanner = document.querySelector('#contact .cta-banner-card');
+    if (ctaBanner) {
+      const kicker = ctaBanner.querySelector('.cta-kicker');
+      const title = ctaBanner.querySelector('.cta-title');
+      const desc = ctaBanner.querySelector('.cta-desc');
+      if (kicker && c.ctaKicker) kicker.textContent = c.ctaKicker;
+      if (title && c.ctaTitle) title.textContent = c.ctaTitle;
+      if (desc && c.ctaDesc) desc.textContent = c.ctaDesc;
+    }
+  }
+
+  function applyHomepageSections(cfg) {
+    // 1. Hero Left Copy & Slideshow
+    const heroSection = document.getElementById('home');
+    if (heroSection && cfg.hero) {
+      const h = cfg.hero;
+      const kicker = heroSection.querySelector('.hero-kicker');
+      const title = heroSection.querySelector('.hero-title');
+      const desc = heroSection.querySelector('.hero-desc');
+      const primaryBtn = heroSection.querySelector('.hero-btn-row .btn-dark span:first-child');
+      const secondaryBtn = heroSection.querySelector('.hero-btn-row .btn-outline');
+
+      if (kicker && h.kicker) kicker.textContent = h.kicker;
+      if (title && h.headline) {
+        title.innerHTML = escapeHtml(h.headline).replace(/\r?\n/g, '<br>');
+      }
+      if (desc && h.description) desc.textContent = h.description;
+      if (primaryBtn && h.primaryCtaText) primaryBtn.textContent = h.primaryCtaText;
+      if (secondaryBtn && h.secondaryCtaText) secondaryBtn.textContent = h.secondaryCtaText;
+
+      const slider = document.getElementById('hero-slider');
+      const activeSlides = (h.slides || []).filter((s) => s.active !== false);
+      if (slider && activeSlides.length > 0) {
+        const slidesHtml = activeSlides
+          .map((slide, idx) => {
+            const imgTag = `<img src="${escapeHtml(slide.image)}" alt="${escapeHtml(slide.alt || slide.badgeText || 'Bea Luxe NG Feature')}">`;
+            const innerContent = slide.linkedProductId
+              ? `<a href="product.html?id=${encodeURIComponent(slide.linkedProductId)}" style="display:block;width:100%;height:100%;">${imgTag}</a>`
+              : imgTag;
+            return `
+              <div class="hero-slide${idx === 0 ? ' active' : ''}" data-slide="${idx}">
+                <div class="hero-inner-photo">
+                  ${innerContent}
+                  ${
+                    slide.badgeText
+                      ? `<div class="hero-slide-badge"><span class="badge-dot"></span><span>${escapeHtml(slide.badgeText)}</span></div>`
+                      : ''
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        const dotsHtml = activeSlides
+          .map(
+            (_, idx) =>
+              `<button class="slider-dot${idx === 0 ? ' active' : ''}" data-dot="${idx}" aria-label="Go to slide ${idx + 1}"></button>`
+          )
+          .join('');
+
+        slider.innerHTML = `
+          ${slidesHtml}
+          <div class="hero-slider-nav">
+            <button class="hero-nav-arrow" id="hero-prev-btn" aria-label="Previous Slide">‹</button>
+            <div class="hero-slider-dots" id="hero-dots">${dotsHtml}</div>
+            <button class="hero-nav-arrow" id="hero-next-btn" aria-label="Next Slide">›</button>
+          </div>
+        `;
+      }
+    }
+
+    // 2. Category Cards
+    const catGrid = document.querySelector('.category-cards-grid');
+    if (catGrid && Array.isArray(cfg.categoryCards) && cfg.categoryCards.length > 0) {
+      catGrid.innerHTML = cfg.categoryCards
+        .map((card, idx) => {
+          const delayClass = `delay-${(idx % 5) + 1}`;
+          return `
+            <div class="category-visual-card cat-tile ${escapeHtml(card.theme || 'card-peach')} reveal-fade-up active ${delayClass}" data-cat="${escapeHtml(card.category || 'All')}">
+              <div class="category-card-img-wrap">
+                <img class="category-card-img" src="${escapeHtml(card.image)}" alt="${escapeHtml(card.title)}">
+              </div>
+              <div class="category-card-info">
+                <span class="category-card-title">${escapeHtml(card.title)}</span>
+                <span class="category-card-count">${escapeHtml(card.countLabel || '')}</span>
+                <span class="category-card-arrow">→</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      catGrid.querySelectorAll('.cat-tile').forEach((tile) => {
+        tile.addEventListener('click', () => {
+          const cat = tile.getAttribute('data-cat');
+          window.location.href =
+            cat && cat !== 'All' ? `collections.html?category=${encodeURIComponent(cat)}` : 'collections.html';
+        });
+      });
+    }
+
+    // 3. Total Piece Counters & Dynamic Filter Pills
+    if (typeof PRODUCTS !== 'undefined') {
+      const total = PRODUCTS.length;
+      const distinctCats = new Set(PRODUCTS.map((p) => p.category).filter(Boolean));
+      const viewAllBtn = document.getElementById('view-all-prod-btn');
+      const exploreTitle = document.querySelector('.explore-title');
+      if (viewAllBtn) viewAllBtn.textContent = `View All ${total} Pieces →`;
+      if (exploreTitle) exploreTitle.textContent = `Explore All ${total} Pieces Across ${distinctCats.size} Categories`;
+    }
+
+    // 4. Story Section (#about)
+    const storySection = document.getElementById('about');
+    if (storySection && cfg.story) {
+      const s = cfg.story;
+      const kicker = storySection.querySelector('.section-kicker');
+      const title = storySection.querySelector('.story-title');
+      const paras = storySection.querySelector('.story-paragraphs');
+      const img = storySection.querySelector('.story-photo-box img');
+
+      if (kicker && s.kicker) kicker.textContent = s.kicker;
+      if (title && s.title) title.textContent = s.title;
+      if (paras && Array.isArray(s.paragraphs)) {
+        paras.innerHTML = s.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('');
+      }
+      if (img && s.image) {
+        img.src = s.image;
+        if (s.imageAlt) img.alt = s.imageAlt;
+      }
+    }
+
+    // 5. Popular Reviews (#reviews)
+    const reviewsGrid = document.querySelector('#reviews .reviews-grid');
+    if (reviewsGrid && Array.isArray(cfg.reviews) && cfg.reviews.length > 0) {
+      const starSvg =
+        '<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+      reviewsGrid.innerHTML = cfg.reviews
+        .map((rev, idx) => {
+          const starsCount = Math.max(1, Math.min(5, Number(rev.rating) || 5));
+          const delayClass = `delay-${(idx % 4) + 1}`;
+          return `
+            <div class="popular-review-card reveal-fade-up active ${delayClass}">
+              <div class="review-card-top">
+                <img class="review-avatar" src="${escapeHtml(rev.avatar)}" alt="${escapeHtml(rev.name)}">
+                <div class="review-user-info">
+                  <span class="review-user-name">${escapeHtml(rev.name)}</span>
+                  ${
+                    rev.verified !== false
+                      ? `<span class="review-badge-verified">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                          Verified Buyer
+                        </span>`
+                      : ''
+                  }
+                  <span class="review-date">${escapeHtml(rev.date || '')}</span>
+                </div>
+              </div>
+              <div class="review-stars-row" aria-label="${starsCount} out of 5 stars">
+                ${starSvg.repeat(starsCount)}
+              </div>
+              <p class="popular-review-text">${escapeHtml(rev.quote || '')}</p>
+            </div>
+          `;
+        })
+        .join('');
+    }
+  }
+
+  async function hydrateFromLiveJson() {
+    try {
+      const [prodRes, cfgRes] = await Promise.all([
+        fetch('data/products.json', { cache: 'no-store' }),
+        fetch('data/site-config.json', { cache: 'no-store' })
+      ]);
+
+      if (prodRes.ok && typeof PRODUCTS !== 'undefined') {
+        const liveProducts = await prodRes.json();
+        if (Array.isArray(liveProducts) && liveProducts.length > 0) {
+          PRODUCTS.length = 0;
+          PRODUCTS.push(...liveProducts);
+        }
+      }
+
+      if (cfgRes.ok) {
+        const liveConfig = await cfgRes.json();
+        if (liveConfig && typeof liveConfig === 'object') {
+          currentConfig = liveConfig;
+        }
+      }
+    } catch (err) {
+      console.warn('BeaLuxeStore: falling back to bundled static data.', err);
+    }
+
+    applyGlobalDisplay(currentConfig);
+    applyAnnouncement(currentConfig);
+    applyContactInfo(currentConfig);
+    applyHomepageSections(currentConfig);
+
+    window.dispatchEvent(
+      new CustomEvent('bealuxe:store-updated', {
+        detail: {
+          products: typeof PRODUCTS !== 'undefined' ? PRODUCTS : [],
+          siteConfig: currentConfig
+        }
+      })
+    );
+
+    return currentConfig;
+  }
+
+  const ready =
+    document.readyState === 'loading'
+      ? new Promise((resolve) => {
+          document.addEventListener('DOMContentLoaded', () => hydrateFromLiveJson().then(resolve));
+        })
+      : hydrateFromLiveJson();
+
+  return {
+    ready,
+    getConfig: () => currentConfig,
+    shouldShowPrices: () => Boolean(currentConfig.display && currentConfig.display.showPrices),
+    getCurrencySymbol: () => (currentConfig.display && currentConfig.display.currencySymbol) || '₦',
+    getPrimaryWhatsapp: () => String(currentConfig.contact?.primaryWhatsapp || '2348162040699').replace(/[^0-9]/g, '')
+  };
+})();

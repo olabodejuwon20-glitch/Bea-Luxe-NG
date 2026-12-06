@@ -6,7 +6,10 @@
 
 const BeaLuxeCart = (() => {
   const STORAGE_KEY = "bea_luxe_cart_v1";
-  const PRIMARY_PHONE = "2348162040699";
+  const getPrimaryPhone = () =>
+    window.BeaLuxeStore ? window.BeaLuxeStore.getPrimaryWhatsapp() : "2348162040699";
+  const shouldShowPrices = () => Boolean(window.BeaLuxeStore?.shouldShowPrices());
+  const getCurrencySymbol = () => window.BeaLuxeStore?.getCurrencySymbol() || "₦";
 
   // Category cross-sell affinity rules
   const PAIRING_RULES = {
@@ -86,6 +89,7 @@ const BeaLuxeCart = (() => {
         id: product.id,
         name: product.name,
         category: product.category,
+        price: product.price ?? null,
         image: product.image,
         quantity: quantity,
       });
@@ -187,8 +191,14 @@ const BeaLuxeCart = (() => {
 
     if (footer) footer.style.display = "block";
 
+    const currSym = getCurrencySymbol();
     container.innerHTML = cart
       .map((item) => {
+        const liveProduct = typeof PRODUCTS !== "undefined" ? PRODUCTS.find((p) => p.id === item.id) : null;
+        const unitPrice = liveProduct ? liveProduct.price : item.price;
+        const priceTagHtml = unitPrice
+          ? `<div class="cart-item-price-tag">${currSym}${Number(unitPrice).toLocaleString()}</div>`
+          : "";
         return `
         <div class="cart-item-card" data-id="${item.id}">
           <a href="product.html?id=${encodeURIComponent(item.id)}" class="cart-item-thumb-link" onclick="BeaLuxeCart.closeDrawer()">
@@ -205,6 +215,7 @@ const BeaLuxeCart = (() => {
             <h4 class="cart-item-title">
               <a href="product.html?id=${encodeURIComponent(item.id)}" onclick="BeaLuxeCart.closeDrawer()">${item.name}</a>
             </h4>
+            ${priceTagHtml}
 
             <div class="cart-item-actions-row">
               <div class="cart-stepper">
@@ -306,6 +317,7 @@ const BeaLuxeCart = (() => {
                 <div class="rec-item-details">
                   <span class="rec-item-cat">${item.category}</span>
                   <h4 class="rec-item-name">${item.name}</h4>
+                  ${item.price ? `<div class="rec-item-price">${getCurrencySymbol()}${Number(item.price).toLocaleString()}</div>` : ""}
                 </div>
               </div>
               <button 
@@ -369,26 +381,43 @@ const BeaLuxeCart = (() => {
     closeDrawer();
 
     const totalCount = getTotalCount();
+    const showPrices = shouldShowPrices();
+    const currSym = getCurrencySymbol();
+    let totalAmount = 0;
+
     let message = `🛍️ *NEW ORDER INQUIRY — BEA LUXE NG*\n`;
     message += `----------------------------------------\n`;
     message += `Hello Bea Luxe, I would like to place an order for the following ${totalCount} ${totalCount === 1 ? 'piece' : 'pieces'} from my selection:\n\n`;
 
     cart.forEach((item, index) => {
+      const qty = item.quantity || 1;
+      const liveProduct = typeof PRODUCTS !== "undefined" ? PRODUCTS.find((p) => p.id === item.id) : null;
+      const unitPrice = liveProduct ? liveProduct.price : item.price;
+
       message += `${index + 1}. *${item.name}*\n`;
       message += `   • Category: ${item.category}\n`;
       message += `   • Ref: ${item.id}\n`;
-      message += `   • Qty: ${item.quantity || 1}\n`;
-      message += `   • Price: On Request\n\n`;
+      message += `   • Qty: ${qty}\n`;
+      if (showPrices && unitPrice) {
+        totalAmount += Number(unitPrice) * qty;
+        message += `   • Price: ${currSym}${Number(unitPrice).toLocaleString()}\n\n`;
+      } else {
+        message += `   • Price: Concierge Quote\n\n`;
+      }
     });
 
     message += `----------------------------------------\n`;
     message += `📦 *Total Pieces:* ${totalCount}\n`;
-    message += `🏷️ *Pricing & Sizing:* Inquire with Concierge\n`;
+    if (showPrices && totalAmount > 0) {
+      message += `💳 *Estimated Total:* ${currSym}${totalAmount.toLocaleString()}\n`;
+    } else {
+      message += `🏷️ *Pricing & Sizing:* Inquire with Concierge\n`;
+    }
     message += `🚚 *Delivery:* Nationwide Delivery Across Nigeria\n\n`;
     message += `Please confirm availability, current pricing, and payment instructions. Thank you!`;
 
     const encoded = encodeURIComponent(message);
-    const waUrl = `https://wa.me/${PRIMARY_PHONE}?text=${encoded}`;
+    const waUrl = `https://wa.me/${getPrimaryPhone()}?text=${encoded}`;
 
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
@@ -458,6 +487,10 @@ const BeaLuxeCart = (() => {
         e.preventDefault();
         openDrawer();
       });
+    });
+
+    window.addEventListener("bealuxe:store-updated", () => {
+      renderDrawerItems();
     });
   };
 

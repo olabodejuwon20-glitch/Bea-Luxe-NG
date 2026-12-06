@@ -7,10 +7,11 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeCategory = "All";
   let activeSearch = "";
 
-  const PRIMARY_PHONE = "2348162040699";
+  const getPrimaryPhone = () =>
+    window.BeaLuxeStore ? window.BeaLuxeStore.getPrimaryWhatsapp() : "2348162040699";
   const productsContainer = document.getElementById("products-grid-container");
+  const filterPillsWrap = document.getElementById("catalogue-filter-pills");
   const searchInput = document.getElementById("catalogue-search");
-  const filterButtons = document.querySelectorAll(".filter-btn");
   const mobileToggle = document.getElementById("mobile-toggle");
   const mobileDrawer = document.getElementById("mobile-drawer");
   const viewAllBtn = document.getElementById("view-all-prod-btn");
@@ -183,7 +184,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const waMsg = encodeURIComponent(
           `Hello Bea Luxe, I would like to inquire about "${item.name}" (Ref: ${item.id}).`
         );
-        const waUrl = `https://wa.me/${PRIMARY_PHONE}?text=${waMsg}`;
+        const waUrl = `https://wa.me/${getPrimaryPhone()}?text=${waMsg}`;
         const detailUrl = `product.html?id=${encodeURIComponent(item.id)}`;
         const isAvailable = item.available !== false;
         const delayClass = `delay-${(index % 4) + 1}`;
@@ -219,6 +220,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <h3 class="product-title" title="${item.name}">
               <a href="${detailUrl}" class="product-title-link">${item.name}</a>
             </h3>
+
+            ${formatPrice(item.price)}
 
             <div class="product-card-actions">
               <a href="${detailUrl}" class="btn-card-details">
@@ -261,10 +264,39 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // ======================================================================
-  // 7. FILTER BUTTONS
+  // 7. FILTER BUTTONS (Dynamic + Delegated)
   // ======================================================================
+  const renderHomepageFilterPills = () => {
+    if (!filterPillsWrap || typeof PRODUCTS === "undefined") return;
+    const baseOrder = [
+      ["All", "All"],
+      ["Unisex Wears", "Unisex Wears"],
+      ["Footwear", "Footwear"],
+      ["Bags", "Bags"],
+      ["Perfumes", "Perfumes"],
+      ["Fashion Accessories", "Accessories"],
+      ["Kitchen Items", "Kitchen"],
+      ["Household Items", "Household"]
+    ];
+    const knownSet = new Set(baseOrder.map(([cat]) => cat));
+    const extras = [];
+    PRODUCTS.forEach((p) => {
+      if (p.category && !knownSet.has(p.category)) {
+        knownSet.add(p.category);
+        extras.push([p.category, p.category]);
+      }
+    });
+
+    filterPillsWrap.innerHTML = [...baseOrder, ...extras]
+      .map(
+        ([cat, label]) =>
+          `<button class="filter-btn${activeCategory === cat ? " active" : ""}" data-filter="${cat}">${label}</button>`
+      )
+      .join("");
+  };
+
   const updateActiveFilterBtn = () => {
-    filterButtons.forEach((btn) => {
+    document.querySelectorAll("#catalogue-filter-pills .filter-btn").forEach((btn) => {
       if (btn.getAttribute("data-filter") === activeCategory) {
         btn.classList.add("active");
       } else {
@@ -273,13 +305,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
-  filterButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
+  if (filterPillsWrap) {
+    filterPillsWrap.addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
       activeCategory = btn.getAttribute("data-filter");
       updateActiveFilterBtn();
       renderProducts();
     });
-  });
+  }
 
   // ======================================================================
   // 8. CATEGORY TILE CLICK HANDLERS (Navigate to Collections Page)
@@ -333,7 +367,14 @@ document.addEventListener("DOMContentLoaded", () => {
   // ======================================================================
   // 12. HERO BANNER SLIDESHOW
   // ======================================================================
+  let activeHeroInterval = null;
+
   const initHeroSlider = () => {
+    if (activeHeroInterval) {
+      clearInterval(activeHeroInterval);
+      activeHeroInterval = null;
+    }
+
     const slides = document.querySelectorAll(".hero-slide");
     const dots = document.querySelectorAll(".slider-dot");
     const prevBtn = document.getElementById("hero-prev-btn");
@@ -343,7 +384,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!slides.length) return;
 
     let currentSlide = 0;
-    let slideInterval = null;
+    const delayMs =
+      Math.max(2, Number(window.BeaLuxeStore?.getConfig()?.hero?.autoplaySeconds) || 5) * 1000;
 
     const showSlide = (index) => {
       if (index < 0) index = slides.length - 1;
@@ -395,11 +437,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     const startAutoplay = () => {
-      slideInterval = setInterval(nextSlide, 5000);
+      if (activeHeroInterval) clearInterval(activeHeroInterval);
+      activeHeroInterval = setInterval(nextSlide, delayMs);
     };
 
     const stopAutoplay = () => {
-      if (slideInterval) clearInterval(slideInterval);
+      if (activeHeroInterval) {
+        clearInterval(activeHeroInterval);
+        activeHeroInterval = null;
+      }
     };
 
     const resetAutoplay = () => {
@@ -407,7 +453,8 @@ document.addEventListener("DOMContentLoaded", () => {
       startAutoplay();
     };
 
-    if (sliderContainer) {
+    if (sliderContainer && !sliderContainer.dataset.hoverBound) {
+      sliderContainer.dataset.hoverBound = "true";
       sliderContainer.addEventListener("mouseenter", stopAutoplay);
       sliderContainer.addEventListener("mouseleave", startAutoplay);
     }
@@ -416,8 +463,15 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // ======================================================================
-  // INITIAL RENDER
+  // INITIAL RENDER & LIVE CONFIG SYNC
   // ======================================================================
+  renderHomepageFilterPills();
   initHeroSlider();
   renderProducts();
+
+  window.addEventListener("bealuxe:store-updated", () => {
+    renderHomepageFilterPills();
+    initHeroSlider();
+    renderProducts();
+  });
 });
