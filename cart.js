@@ -89,8 +89,11 @@ const BeaLuxeCart = (() => {
         id: product.id,
         name: product.name,
         category: product.category,
+        sale: product.sale ?? null,
         price: product.price ?? null,
-        image: product.image,
+        currency: product.currency || "NGN",
+        orderUrl: product.orderUrl || "",
+        image: (Array.isArray(product.images) && product.images[0]) || product.image,
         quantity: quantity,
       });
     }
@@ -191,40 +194,57 @@ const BeaLuxeCart = (() => {
 
     if (footer) footer.style.display = "block";
 
-    const currSym = getCurrencySymbol();
+    const esc = (v) =>
+      window.BeaLuxeStore
+        ? window.BeaLuxeStore.escapeHtml(v)
+        : String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const safeUrl = (u, fb = "#") =>
+      window.BeaLuxeStore ? window.BeaLuxeStore.sanitizeUrl(u, fb) : fb;
+    const formatMoney = (amt, cur) =>
+      window.BeaLuxeStore
+        ? window.BeaLuxeStore.formatMoney(amt, cur)
+        : `${getCurrencySymbol()}${Number(amt).toLocaleString()}`;
+
     container.innerHTML = cart
       .map((item) => {
         const liveProduct = typeof PRODUCTS !== "undefined" ? PRODUCTS.find((p) => p.id === item.id) : null;
-        const unitPrice = liveProduct ? liveProduct.price : item.price;
-        const priceTagHtml = unitPrice
-          ? `<div class="cart-item-price-tag">${currSym}${Number(unitPrice).toLocaleString()}</div>`
+        const unitPrice = liveProduct
+          ? (liveProduct.sale ?? liveProduct.price)
+          : (item.sale ?? item.price);
+        const unitCurrency = (liveProduct && liveProduct.currency) || item.currency || "NGN";
+        const priceTagHtml = unitPrice !== null && unitPrice !== undefined
+          ? `<div class="cart-item-price-tag">${esc(formatMoney(unitPrice, unitCurrency))}</div>`
           : "";
+        const itemImg = safeUrl(
+          (liveProduct && ((Array.isArray(liveProduct.images) && liveProduct.images[0]) || liveProduct.image)) || item.image,
+          "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=300&q=80"
+        );
         return `
-        <div class="cart-item-card" data-id="${item.id}">
+        <div class="cart-item-card" data-id="${esc(item.id)}">
           <a href="product.html?id=${encodeURIComponent(item.id)}" class="cart-item-thumb-link" onclick="BeaLuxeCart.closeDrawer()">
             <img 
-              src="${item.image}" 
-              alt="${item.name}" 
+              src="${esc(itemImg)}" 
+              alt="${esc(item.name)}" 
               class="cart-item-img"
               onerror="this.src='https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=300&q=80'"
             >
           </a>
 
           <div class="cart-item-details">
-            <span class="cart-item-cat">${item.category}</span>
+            <span class="cart-item-cat">${esc(item.category)}</span>
             <h4 class="cart-item-title">
-              <a href="product.html?id=${encodeURIComponent(item.id)}" onclick="BeaLuxeCart.closeDrawer()">${item.name}</a>
+              <a href="product.html?id=${encodeURIComponent(item.id)}" onclick="BeaLuxeCart.closeDrawer()">${esc(item.name)}</a>
             </h4>
             ${priceTagHtml}
 
             <div class="cart-item-actions-row">
               <div class="cart-stepper">
-                <button class="cart-stepper-btn" onclick="BeaLuxeCart.updateQuantity('${item.id}', -1)" aria-label="Decrease quantity">−</button>
+                <button class="cart-stepper-btn" onclick="BeaLuxeCart.updateQuantity('${esc(item.id)}', -1)" aria-label="Decrease quantity">−</button>
                 <span class="cart-stepper-val">${item.quantity || 1}</span>
-                <button class="cart-stepper-btn" onclick="BeaLuxeCart.updateQuantity('${item.id}', 1)" aria-label="Increase quantity">+</button>
+                <button class="cart-stepper-btn" onclick="BeaLuxeCart.updateQuantity('${esc(item.id)}', 1)" aria-label="Increase quantity">+</button>
               </div>
 
-              <button class="cart-remove-btn" onclick="BeaLuxeCart.removeFromCart('${item.id}')" aria-label="Remove item">
+              <button class="cart-remove-btn" onclick="BeaLuxeCart.removeFromCart('${esc(item.id)}')" aria-label="Remove item">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <polyline points="3 6 5 6 21 6"></polyline>
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -392,15 +412,21 @@ const BeaLuxeCart = (() => {
     cart.forEach((item, index) => {
       const qty = item.quantity || 1;
       const liveProduct = typeof PRODUCTS !== "undefined" ? PRODUCTS.find((p) => p.id === item.id) : null;
-      const unitPrice = liveProduct ? liveProduct.price : item.price;
+      const unitPrice = liveProduct
+        ? (liveProduct.sale ?? liveProduct.price)
+        : (item.sale ?? item.price);
+      const unitCurrency = (liveProduct && liveProduct.currency) || item.currency || "NGN";
 
       message += `${index + 1}. *${item.name}*\n`;
       message += `   • Category: ${item.category}\n`;
       message += `   • Ref: ${item.id}\n`;
       message += `   • Qty: ${qty}\n`;
-      if (showPrices && unitPrice) {
+      if (showPrices && unitPrice !== null && unitPrice !== undefined) {
         totalAmount += Number(unitPrice) * qty;
-        message += `   • Price: ${currSym}${Number(unitPrice).toLocaleString()}\n\n`;
+        const formattedUnit = window.BeaLuxeStore
+          ? window.BeaLuxeStore.formatMoney(unitPrice, unitCurrency)
+          : `${currSym}${Number(unitPrice).toLocaleString()}`;
+        message += `   • Price: ${formattedUnit}\n\n`;
       } else {
         message += `   • Price: Concierge Quote\n\n`;
       }

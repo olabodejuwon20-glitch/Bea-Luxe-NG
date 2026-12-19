@@ -1,12 +1,16 @@
 /**
- * Bea Luxe NG — Live Storefront Configuration & Catalog Loader
- * Fetches data/products.json & data/site-config.json cleanly over HTTP with
- * instant fallback to bundled static markup and products.js when offline.
+ * Bea Luxe NG — Live Storefront Configuration & GoBase Catalog Loader
+ * Connects to GoBase (via gobase-client.js ES module) for live products
+ * and loads site-config.json for editorial sections, preserving layout & styles.
  */
 
+window.PRODUCTS = [];
+
 window.BeaLuxeStore = (() => {
+  const HOSTED_SHOP_URL = 'https://gobase-silk.vercel.app/shop/930ffb61-a144-43e0-9a5f-18aedc888368';
+
   const DEFAULT_CONFIG = {
-    display: { showPrices: false, currencySymbol: '₦' },
+    display: { showPrices: true, currencySymbol: '₦' },
     announcement: {
       enabled: true,
       text: '🎄 Merry Christmas & Happy Holidays to all our customers — Thank you for buying from Bea Luxe NG! ✨',
@@ -24,12 +28,25 @@ window.BeaLuxeStore = (() => {
   };
 
   let currentConfig = DEFAULT_CONFIG;
+  let catalogStatus = 'loading'; // 'loading' | 'ready' | 'error'
+  let catalogError = null;
 
   const THEME_STYLES = {
     crimson: 'linear-gradient(90deg, #991b1b 0%, #b91c1c 50%, #991b1b 100%)',
     forest: 'linear-gradient(90deg, #0e2017 0%, #163024 50%, #0e2017 100%)',
     gold: 'linear-gradient(90deg, #876831 0%, #a58345 50%, #876831 100%)',
     obsidian: 'linear-gradient(90deg, #111827 0%, #1f2937 50%, #111827 100%)'
+  };
+
+  const CURRENCY_SYMBOLS = {
+    NGN: '₦',
+    USD: '$',
+    GBP: '£',
+    EUR: '€',
+    CAD: 'CA$',
+    GHS: '₵',
+    KES: 'KSh ',
+    ZAR: 'R'
   };
 
   function escapeHtml(value) {
@@ -41,18 +58,32 @@ window.BeaLuxeStore = (() => {
       .replace(/'/g, '&#39;');
   }
 
-  function sanitizeUrl(url) {
+  function sanitizeUrl(url, fallback = '#') {
     const raw = String(url || '').trim();
-    if (!raw) return '#';
-    if (raw.startsWith('#') || raw.startsWith('/') || raw.startsWith('http://') || raw.startsWith('https://')) {
+    if (!raw) return fallback;
+    if (raw.startsWith('#') || raw.startsWith('http://') || raw.startsWith('https://')) {
+      return raw;
+    }
+    if (raw.startsWith('/') && !raw.startsWith('//')) {
       return raw;
     }
     if (/^[a-z0-9][a-z0-9/_\-.?=&%]*$/i.test(raw)) return raw;
-    return '#';
+    return fallback;
+  }
+
+  function formatMoney(amount, currencyCode) {
+    if (amount === null || amount === undefined || !Number.isFinite(Number(amount))) {
+      return '';
+    }
+    const num = Number(amount);
+    const code = String(currencyCode || 'NGN').trim();
+    const upper = code.toUpperCase();
+    const symbol = CURRENCY_SYMBOLS[upper] || (code.length <= 3 && !/^[A-Z]{3}$/.test(code) ? code : `${code} `);
+    return `${symbol}${num.toLocaleString()}`;
   }
 
   function applyGlobalDisplay(cfg) {
-    const showPrices = Boolean(cfg.display && cfg.display.showPrices);
+    const showPrices = cfg.display ? cfg.display.showPrices !== false : true;
     document.body.classList.toggle('show-prices', showPrices);
     document.body.dataset.showPrices = showPrices ? 'true' : 'false';
   }
@@ -85,7 +116,6 @@ window.BeaLuxeStore = (() => {
     const primaryWa = String(c.primaryWhatsapp || '2348162040699').replace(/[^0-9]/g, '');
     const secondaryWa = String(c.secondaryWhatsapp || '2348159495250').replace(/[^0-9]/g, '');
 
-    // Update anchor links using the original static default numbers cleanly
     document.querySelectorAll('a[href]').forEach((a) => {
       const href = a.getAttribute('href') || '';
       if (href.startsWith('https://wa.me/2348162040699')) {
@@ -107,21 +137,18 @@ window.BeaLuxeStore = (() => {
       }
     });
 
-    // Call CTA text in homepage CTA banner
     document.querySelectorAll('.btn-cta-call').forEach((btn) => {
       if (/\d{3}/.test(btn.textContent)) {
         btn.textContent = `Call ${c.primaryPhoneDisplay || primaryWa}`;
       }
     });
 
-    // Opening hours in homepage footer
     document.querySelectorAll('.site-footer div').forEach((div) => {
       if (div.children.length === 0 && div.textContent.includes('Monday')) {
         if (c.hours) div.textContent = c.hours;
       }
     });
 
-    // Homepage CTA section copy (#contact)
     const ctaBanner = document.querySelector('#contact .cta-banner-card');
     if (ctaBanner) {
       const kicker = ctaBanner.querySelector('.cta-kicker');
@@ -133,8 +160,24 @@ window.BeaLuxeStore = (() => {
     }
   }
 
+  function updateCatalogCounters() {
+    const total = Array.isArray(window.PRODUCTS) ? window.PRODUCTS.length : 0;
+    const distinctCats = new Set((window.PRODUCTS || []).map((p) => p.category).filter(Boolean));
+    const viewAllBtn = document.getElementById('view-all-prod-btn');
+    const exploreTitle = document.querySelector('.explore-title');
+
+    if (viewAllBtn) {
+      viewAllBtn.textContent = total > 0 ? `View All ${total} Pieces →` : 'View Full Collection →';
+    }
+    if (exploreTitle) {
+      exploreTitle.textContent =
+        total > 0
+          ? `Explore All ${total} Pieces Across ${distinctCats.size || 1} ${distinctCats.size === 1 ? 'Category' : 'Categories'}`
+          : 'Explore Our Curated Collection';
+    }
+  }
+
   function applyHomepageSections(cfg) {
-    // 1. Hero Left Copy & Slideshow
     const heroSection = document.getElementById('home');
     if (heroSection && cfg.hero) {
       const h = cfg.hero;
@@ -157,7 +200,7 @@ window.BeaLuxeStore = (() => {
       if (slider && activeSlides.length > 0) {
         const slidesHtml = activeSlides
           .map((slide, idx) => {
-            const imgTag = `<img src="${escapeHtml(slide.image)}" alt="${escapeHtml(slide.alt || slide.badgeText || 'Bea Luxe NG Feature')}">`;
+            const imgTag = `<img src="${escapeHtml(sanitizeUrl(slide.image, ''))}" alt="${escapeHtml(slide.alt || slide.badgeText || 'Bea Luxe NG Feature')}">`;
             const innerContent = slide.linkedProductId
               ? `<a href="product.html?id=${encodeURIComponent(slide.linkedProductId)}" style="display:block;width:100%;height:100%;">${imgTag}</a>`
               : imgTag;
@@ -194,7 +237,6 @@ window.BeaLuxeStore = (() => {
       }
     }
 
-    // 2. Category Cards
     const catGrid = document.querySelector('.category-cards-grid');
     if (catGrid && Array.isArray(cfg.categoryCards) && cfg.categoryCards.length > 0) {
       catGrid.innerHTML = cfg.categoryCards
@@ -203,7 +245,7 @@ window.BeaLuxeStore = (() => {
           return `
             <div class="category-visual-card cat-tile ${escapeHtml(card.theme || 'card-peach')} reveal-fade-up active ${delayClass}" data-cat="${escapeHtml(card.category || 'All')}">
               <div class="category-card-img-wrap">
-                <img class="category-card-img" src="${escapeHtml(card.image)}" alt="${escapeHtml(card.title)}">
+                <img class="category-card-img" src="${escapeHtml(sanitizeUrl(card.image, ''))}" alt="${escapeHtml(card.title)}">
               </div>
               <div class="category-card-info">
                 <span class="category-card-title">${escapeHtml(card.title)}</span>
@@ -224,17 +266,8 @@ window.BeaLuxeStore = (() => {
       });
     }
 
-    // 3. Total Piece Counters & Dynamic Filter Pills
-    if (typeof PRODUCTS !== 'undefined') {
-      const total = PRODUCTS.length;
-      const distinctCats = new Set(PRODUCTS.map((p) => p.category).filter(Boolean));
-      const viewAllBtn = document.getElementById('view-all-prod-btn');
-      const exploreTitle = document.querySelector('.explore-title');
-      if (viewAllBtn) viewAllBtn.textContent = `View All ${total} Pieces →`;
-      if (exploreTitle) exploreTitle.textContent = `Explore All ${total} Pieces Across ${distinctCats.size} Categories`;
-    }
+    updateCatalogCounters();
 
-    // 4. Story Section (#about)
     const storySection = document.getElementById('about');
     if (storySection && cfg.story) {
       const s = cfg.story;
@@ -249,12 +282,11 @@ window.BeaLuxeStore = (() => {
         paras.innerHTML = s.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('');
       }
       if (img && s.image) {
-        img.src = s.image;
+        img.src = sanitizeUrl(s.image, '');
         if (s.imageAlt) img.alt = s.imageAlt;
       }
     }
 
-    // 5. Popular Reviews (#reviews)
     const reviewsGrid = document.querySelector('#reviews .reviews-grid');
     if (reviewsGrid && Array.isArray(cfg.reviews) && cfg.reviews.length > 0) {
       const starSvg =
@@ -266,7 +298,7 @@ window.BeaLuxeStore = (() => {
           return `
             <div class="popular-review-card reveal-fade-up active ${delayClass}">
               <div class="review-card-top">
-                <img class="review-avatar" src="${escapeHtml(rev.avatar)}" alt="${escapeHtml(rev.name)}">
+                <img class="review-avatar" src="${escapeHtml(sanitizeUrl(rev.avatar, ''))}" alt="${escapeHtml(rev.name)}">
                 <div class="review-user-info">
                   <span class="review-user-name">${escapeHtml(rev.name)}</span>
                   ${
@@ -291,29 +323,64 @@ window.BeaLuxeStore = (() => {
     }
   }
 
-  async function hydrateFromLiveJson() {
-    try {
-      const [prodRes, cfgRes] = await Promise.all([
-        fetch('data/products.json', { cache: 'no-store' }),
-        fetch('data/site-config.json', { cache: 'no-store' })
-      ]);
-
-      if (prodRes.ok && typeof PRODUCTS !== 'undefined') {
-        const liveProducts = await prodRes.json();
-        if (Array.isArray(liveProducts) && liveProducts.length > 0) {
-          PRODUCTS.length = 0;
-          PRODUCTS.push(...liveProducts);
+  function emitUpdate() {
+    window.dispatchEvent(
+      new CustomEvent('bealuxe:store-updated', {
+        detail: {
+          status: catalogStatus,
+          error: catalogError,
+          products: window.PRODUCTS,
+          siteConfig: currentConfig
         }
-      }
+      })
+    );
+  }
 
+  async function loadGoBaseCatalog(forceReload = false) {
+    catalogStatus = 'loading';
+    catalogError = null;
+    emitUpdate();
+
+    try {
+      if (!window.BeaLuxeGoBase || typeof window.BeaLuxeGoBase.loadProducts !== 'function') {
+        throw new Error('GoBase storefront client failed to initialize.');
+      }
+      const products = forceReload
+        ? await window.BeaLuxeGoBase.reload()
+        : await window.BeaLuxeGoBase.loadProducts();
+
+      window.PRODUCTS.length = 0;
+      window.PRODUCTS.push(...products);
+      catalogStatus = 'ready';
+      catalogError = null;
+    } catch (err) {
+      window.PRODUCTS.length = 0;
+      catalogStatus = 'error';
+      catalogError = err && err.message ? err.message : 'Unable to load products from catalog.';
+      console.error('BeaLuxeStore GoBase load error:', err);
+    }
+
+    updateCatalogCounters();
+    emitUpdate();
+    return window.PRODUCTS;
+  }
+
+  async function hydrateFromLive() {
+    // 1. Load site configuration (announcement, hero, reviews, story, contact)
+    try {
+      const cfgRes = await fetch('data/site-config.json', { cache: 'no-store' });
       if (cfgRes.ok) {
         const liveConfig = await cfgRes.json();
         if (liveConfig && typeof liveConfig === 'object') {
-          currentConfig = liveConfig;
+          currentConfig = {
+            ...DEFAULT_CONFIG,
+            ...liveConfig,
+            display: { ...DEFAULT_CONFIG.display, ...(liveConfig.display || {}), showPrices: true }
+          };
         }
       }
     } catch (err) {
-      console.warn('BeaLuxeStore: falling back to bundled static data.', err);
+      console.warn('BeaLuxeStore: using default site-config.', err);
     }
 
     applyGlobalDisplay(currentConfig);
@@ -321,29 +388,28 @@ window.BeaLuxeStore = (() => {
     applyContactInfo(currentConfig);
     applyHomepageSections(currentConfig);
 
-    window.dispatchEvent(
-      new CustomEvent('bealuxe:store-updated', {
-        detail: {
-          products: typeof PRODUCTS !== 'undefined' ? PRODUCTS : [],
-          siteConfig: currentConfig
-        }
-      })
-    );
-
+    // 2. Load GoBase catalog products
+    await loadGoBaseCatalog(false);
     return currentConfig;
   }
 
   const ready =
     document.readyState === 'loading'
       ? new Promise((resolve) => {
-          document.addEventListener('DOMContentLoaded', () => hydrateFromLiveJson().then(resolve));
+          document.addEventListener('DOMContentLoaded', () => hydrateFromLive().then(resolve));
         })
-      : hydrateFromLiveJson();
+      : hydrateFromLive();
 
   return {
     ready,
+    HOSTED_SHOP_URL,
+    escapeHtml,
+    sanitizeUrl,
+    formatMoney,
     getConfig: () => currentConfig,
-    shouldShowPrices: () => Boolean(currentConfig.display && currentConfig.display.showPrices),
+    getCatalogStatus: () => ({ status: catalogStatus, error: catalogError }),
+    retryCatalog: () => loadGoBaseCatalog(true),
+    shouldShowPrices: () => (currentConfig.display ? currentConfig.display.showPrices !== false : true),
     getCurrencySymbol: () => (currentConfig.display && currentConfig.display.currencySymbol) || '₦',
     getPrimaryWhatsapp: () => String(currentConfig.contact?.primaryWhatsapp || '2348162040699').replace(/[^0-9]/g, '')
   };

@@ -145,11 +145,60 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  // Safe HTML & URL helpers
+  const esc = (v) =>
+    window.BeaLuxeStore
+      ? window.BeaLuxeStore.escapeHtml(v)
+      : String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const safeUrl = (u, fb = "#") =>
+    window.BeaLuxeStore ? window.BeaLuxeStore.sanitizeUrl(u, fb) : fb;
+
+  const formatMoney = (amount, currency) =>
+    window.BeaLuxeStore
+      ? window.BeaLuxeStore.formatMoney(amount, currency)
+      : `₦${Number(amount).toLocaleString()}`;
+
   // Render dynamic product details (runs on load & when live JSON updates)
   const urlParams = new URLSearchParams(window.location.search);
   const productId = urlParams.get("id");
 
   const renderProductDetail = () => {
+    if (!detailContainer) return;
+
+    const { status, error } = window.BeaLuxeStore
+      ? window.BeaLuxeStore.getCatalogStatus()
+      : { status: "ready", error: null };
+
+    if (status === "loading") {
+      detailContainer.innerHTML = `
+        <div class="catalog-state-box">
+          <div class="catalog-spinner" aria-hidden="true"></div>
+          <div class="catalog-state-title">Loading piece details...</div>
+          <p class="catalog-state-desc">Fetching live availability, variants, and pricing from Bea Luxe NG.</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (status === "error") {
+      const shopUrl = safeUrl(window.BeaLuxeStore?.HOSTED_SHOP_URL, "#");
+      detailContainer.innerHTML = `
+        <div class="catalog-state-box">
+          <div class="catalog-state-title">Unable to load product</div>
+          <p class="catalog-state-desc">${esc(error || "Something went wrong while connecting to the catalog.")}</p>
+          <div class="catalog-state-actions">
+            <button type="button" class="btn-dark" id="detail-retry-btn">Retry</button>
+            <a href="${esc(shopUrl)}" target="_blank" rel="noopener noreferrer" class="btn-outline">Visit Hosted Store →</a>
+          </div>
+        </div>
+      `;
+      document.getElementById("detail-retry-btn")?.addEventListener("click", () => {
+        window.BeaLuxeStore?.retryCatalog();
+      });
+      return;
+    }
+
     const product = PRODUCTS.find((p) => p.id === productId);
 
     if (!product) {
@@ -170,20 +219,93 @@ document.addEventListener("DOMContentLoaded", () => {
     document.title = `${product.name} — Bea Luxe NG`;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
-      metaDesc.setAttribute("content", `${product.name} by Bea Luxe NG: ${product.description}`);
+      metaDesc.setAttribute("content", `${product.name} by Bea Luxe NG: ${product.description || ""}`);
     }
 
     const specsData = getProductSpecs(product);
-    const isAvailable = product.available !== false;
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    const defaultVariantIdx = variants.length > 0
+      ? Math.max(0, variants.findIndex((v) => v.available))
+      : -1;
+    let selectedVariant = defaultVariantIdx >= 0 ? variants[defaultVariantIdx] : null;
+
+    const getEffectiveState = () => {
+      const activeAvailable = selectedVariant
+        ? (product.available !== false && selectedVariant.available)
+        : (product.available !== false);
+      const activeSale = selectedVariant && selectedVariant.sale !== null && selectedVariant.sale !== undefined
+        ? selectedVariant.sale
+        : product.sale;
+      const activeRegular = selectedVariant && selectedVariant.price !== null && selectedVariant.price !== undefined
+        ? selectedVariant.price
+        : product.price;
+      const activeEffective = activeSale ?? activeRegular;
+      const activeOrderUrl = safeUrl(
+        (selectedVariant && selectedVariant.orderUrl) || product.orderUrl || window.BeaLuxeStore?.HOSTED_SHOP_URL,
+        "#"
+      );
+      return { activeAvailable, activeSale, activeRegular, activeEffective, activeOrderUrl };
+    };
+
+    const { activeAvailable, activeSale, activeRegular, activeEffective, activeOrderUrl } = getEffectiveState();
     const primaryPhone = getPrimaryPhone();
-    const waMsg = encodeURIComponent(
-      `Hello Bea Luxe, I would like to inquire about ordering the "${product.name}" (Ref: ${product.id}). Please share availability and ordering details.`
-    );
-    const waUrl = `https://wa.me/${primaryPhone}?text=${waMsg}`;
     const catUrl = `collections.html?category=${encodeURIComponent(product.category)}`;
-    const currSym = window.BeaLuxeStore?.getCurrencySymbol() || "₦";
-    const priceValueHtml = product.price
-      ? `<div class="price-card-value">${currSym}${Number(product.price).toLocaleString()}</div>`
+
+    const buildPriceHtml = (saleVal, regularVal, effectiveVal) => {
+      if (effectiveVal === null || effectiveVal === undefined || !Number.isFinite(Number(effectiveVal))) {
+        return `<div class="price-card-value" id="detail-price-value" style="font-size: 1.2rem;">Inquire for pricing</div>`;
+      }
+      const hasDiscount =
+        saleVal !== null &&
+        saleVal !== undefined &&
+        regularVal !== null &&
+        regularVal !== undefined &&
+        Number(saleVal) < Number(regularVal);
+      const compareSpan = hasDiscount
+        ? ` <span class="product-price-compare" style="font-size: 1rem;">${esc(formatMoney(regularVal, product.currency))}</span>`
+        : "";
+      return `<div class="price-card-value" id="detail-price-value">${esc(formatMoney(effectiveVal, product.currency))}${compareSpan}</div>`;
+    };
+
+    const images = Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : (product.image ? [product.image] : []);
+    const primaryImg = safeUrl(
+      images[0],
+      "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80"
+    );
+
+    const thumbsHtml = images.length > 1
+      ? `<div class="gallery-thumbs-row" id="detail-gallery-thumbs">
+          ${images
+            .map(
+              (imgUrl, idx) => `
+              <button type="button" class="gallery-thumb-btn${idx === 0 ? " active" : ""}" data-img-src="${esc(safeUrl(imgUrl))}" aria-label="View image ${idx + 1}">
+                <img src="${esc(safeUrl(imgUrl))}" alt="${esc(product.name)} thumbnail ${idx + 1}">
+              </button>`
+            )
+            .join("")}
+        </div>`
+      : "";
+
+    const variantsHtml = variants.length > 0
+      ? `<div class="variant-selector-group">
+          <span class="variant-selector-label">Select Option / Variant</span>
+          <div class="variant-pills-wrap" id="detail-variant-pills">
+            ${variants
+              .map(
+                (v, idx) => `
+                <button
+                  type="button"
+                  class="variant-pill${idx === defaultVariantIdx ? " active" : ""}${v.available ? "" : " unavailable"}"
+                  data-variant-idx="${idx}"
+                >
+                  ${esc(v.name)}${v.available ? "" : " (Sold out)"}
+                </button>`
+              )
+              .join("")}
+          </div>
+        </div>`
       : "";
 
   // Render Product Detail
@@ -194,9 +316,9 @@ document.addEventListener("DOMContentLoaded", () => {
       <span class="breadcrumb-sep">/</span>
       <a href="collections.html">Collections</a>
       <span class="breadcrumb-sep">/</span>
-      <a href="${catUrl}">${product.category}</a>
+      <a href="${esc(catUrl)}">${esc(product.category)}</a>
       <span class="breadcrumb-sep">/</span>
-      <span class="breadcrumb-current">${product.name}</span>
+      <span class="breadcrumb-current">${esc(product.name)}</span>
     </nav>
 
     <!-- Main 2-Column Product Layout -->
@@ -207,19 +329,21 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="product-gallery-main">
           <div class="gallery-badge-row">
             ${product.featured ? `<span class="badge-featured">Featured Piece</span>` : ""}
-            <span class="status-pill-badge ${isAvailable ? "" : "unavailable"}">
+            <span class="status-pill-badge ${activeAvailable ? "" : "unavailable"}" id="detail-status-pill">
               <span class="status-pulse-dot"></span>
-              ${isAvailable ? "Available" : "Sold Out"}
+              <span id="detail-status-pill-text">${activeAvailable ? "Available" : "Sold Out"}</span>
             </span>
           </div>
 
           <img 
-            src="${product.image}" 
-            alt="${product.name}" 
+            src="${esc(primaryImg)}" 
+            alt="${esc(product.name)}" 
             id="main-product-img"
             onerror="this.src='https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80'"
           >
         </div>
+
+        ${thumbsHtml}
 
         <!-- Trust Badges Strip -->
         <div class="product-trust-strip">
@@ -256,31 +380,33 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="product-info-column">
         
         <div class="product-header-group">
-          <a href="${catUrl}" class="category-tag-link">${product.category}</a>
-          <h1 class="product-detail-title">${product.name}</h1>
+          <a href="${esc(catUrl)}" class="category-tag-link">${esc(product.category)}</a>
+          <h1 class="product-detail-title">${esc(product.name)}</h1>
           
           <div class="product-status-bar">
-            <span>Ref: <strong>${product.id}</strong></span>
+            <span>Ref: <strong>${esc(product.id)}</strong></span>
             <span>•</span>
-            <span style="color: var(--forest-dark); font-weight: 500;">
-              ${isAvailable ? "Ready for Immediate Dispatch" : "Temporarily Sold Out"}
+            <span id="detail-dispatch-text" style="color: var(--forest-dark); font-weight: 500;">
+              ${activeAvailable ? "Ready for Immediate Dispatch" : "Temporarily Sold Out"}
             </span>
           </div>
         </div>
 
-        <!-- Concierge Order Box -->
+        <!-- Price & Order Box -->
         <div class="price-display-card">
-          <span class="price-card-label">Curated Piece</span>
-          ${priceValueHtml}
+          <span class="price-card-label">Price &amp; Availability</span>
+          <div id="detail-price-wrap">${buildPriceHtml(activeSale, activeRegular, activeEffective)}</div>
           <p class="price-card-subtext" style="margin-top: 0.25rem;">
-            Every piece is curated with strict attention to quality. Connect directly with our concierge on WhatsApp for instant sizing, close-ups, and ordering.
+            Every piece is curated with strict attention to quality. Order directly below or connect with our concierge for sizing and delivery assistance.
           </p>
         </div>
 
         <!-- Description -->
         <div class="product-editorial-desc">
-          ${product.description}
+          ${esc(product.description)}
         </div>
+
+        ${variantsHtml}
 
         <!-- CTA Cluster -->
         <div class="product-cta-cluster">
@@ -294,8 +420,21 @@ document.addEventListener("DOMContentLoaded", () => {
             </div>
           </div>
 
+          <!-- Primary Manual Order Link (orderUrl) -->
+          <a
+            href="${esc(activeOrderUrl)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-wa-detail-primary"
+            id="btn-order-gobase"
+            ${activeAvailable ? "" : 'style="opacity: 0.6; pointer-events: none;" aria-disabled="true"'}
+          >
+            <span>${activeAvailable ? "Order This Piece" : "Currently Sold Out"}</span>
+            <span style="font-size: 1.05em;">→</span>
+          </a>
+
           <!-- Add to Cart / Selection Button -->
-          <button class="btn-detail-add-cart" id="btn-add-to-cart-detail">
+          <button class="btn-detail-add-cart" id="btn-add-to-cart-detail" ${activeAvailable ? "" : "disabled"}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
               <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -304,16 +443,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <span>Add to Selection / Cart</span>
           </button>
 
-          <!-- Direct Instant Order on WhatsApp -->
-          <a href="${waUrl}" target="_blank" rel="noopener" class="btn-wa-detail-primary">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
-            </svg>
-            <span>Inquire & Order on WhatsApp</span>
-          </a>
-
           <div class="product-secondary-actions">
-            <a href="tel:+${primaryPhone}" class="btn-outline-action">
+            <a href="tel:+${esc(primaryPhone)}" class="btn-outline-action">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
               </svg>
@@ -433,6 +564,62 @@ document.addEventListener("DOMContentLoaded", () => {
     trigger.addEventListener("click", () => {
       const tab = trigger.closest(".accordion-tab");
       tab.classList.toggle("open");
+    });
+  });
+
+  // Gallery Thumbnail Switcher
+  const mainImgEl = document.getElementById("main-product-img");
+  document.querySelectorAll("#detail-gallery-thumbs .gallery-thumb-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextSrc = btn.getAttribute("data-img-src");
+      if (mainImgEl && nextSrc) mainImgEl.src = nextSrc;
+      document.querySelectorAll("#detail-gallery-thumbs .gallery-thumb-btn").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+    });
+  });
+
+  // Variant Selector Switcher
+  document.querySelectorAll("#detail-variant-pills .variant-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const vIdx = Number(pill.getAttribute("data-variant-idx"));
+      selectedVariant = variants[vIdx] || null;
+
+      document.querySelectorAll("#detail-variant-pills .variant-pill").forEach((p) => {
+        p.classList.toggle("active", p === pill);
+      });
+
+      const nextState = getEffectiveState();
+      const priceWrap = document.getElementById("detail-price-wrap");
+      const statusPill = document.getElementById("detail-status-pill");
+      const statusPillText = document.getElementById("detail-status-pill-text");
+      const dispatchText = document.getElementById("detail-dispatch-text");
+      const orderBtn = document.getElementById("btn-order-gobase");
+      const cartBtn = document.getElementById("btn-add-to-cart-detail");
+
+      if (priceWrap) {
+        priceWrap.innerHTML = buildPriceHtml(nextState.activeSale, nextState.activeRegular, nextState.activeEffective);
+      }
+      if (statusPill) {
+        statusPill.classList.toggle("unavailable", !nextState.activeAvailable);
+      }
+      if (statusPillText) {
+        statusPillText.textContent = nextState.activeAvailable ? "Available" : "Sold Out";
+      }
+      if (dispatchText) {
+        dispatchText.textContent = nextState.activeAvailable ? "Ready for Immediate Dispatch" : "Temporarily Sold Out";
+      }
+      if (orderBtn) {
+        orderBtn.href = nextState.activeOrderUrl;
+        orderBtn.style.opacity = nextState.activeAvailable ? "" : "0.6";
+        orderBtn.style.pointerEvents = nextState.activeAvailable ? "" : "none";
+        orderBtn.setAttribute("aria-disabled", nextState.activeAvailable ? "false" : "true");
+        const labelSpan = orderBtn.querySelector("span:first-child");
+        if (labelSpan) labelSpan.textContent = nextState.activeAvailable ? "Order This Piece" : "Currently Sold Out";
+      }
+      if (cartBtn) {
+        cartBtn.disabled = !nextState.activeAvailable;
+      }
     });
   });
 

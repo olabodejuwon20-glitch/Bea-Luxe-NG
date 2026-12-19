@@ -125,13 +125,36 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ======================================================================
-  // 5. FORMAT CURRENCY
+  // 5. SAFE ESCAPING & CURRENCY FORMATTING
   // ======================================================================
-  const formatPrice = (price) => {
-    if (price === null || price === undefined) {
-      return `<div class="product-price">₦15,000</div>`;
+  const esc = (v) =>
+    window.BeaLuxeStore
+      ? window.BeaLuxeStore.escapeHtml(v)
+      : String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const safeUrl = (u, fb = "#") =>
+    window.BeaLuxeStore ? window.BeaLuxeStore.sanitizeUrl(u, fb) : fb;
+
+  const formatPrice = (item) => {
+    const effective = item.sale ?? item.price;
+    if (effective === null || effective === undefined || !Number.isFinite(Number(effective))) {
+      return `<div class="product-price on-request">Inquire for pricing</div>`;
     }
-    return `<div class="product-price">₦${price.toLocaleString()}</div>`;
+    const formatted = window.BeaLuxeStore
+      ? window.BeaLuxeStore.formatMoney(effective, item.currency)
+      : `₦${Number(effective).toLocaleString()}`;
+    const hasDiscount =
+      item.sale !== null &&
+      item.sale !== undefined &&
+      item.price !== null &&
+      item.price !== undefined &&
+      Number(item.sale) < Number(item.price);
+    const compareHtml = hasDiscount
+      ? `<span class="product-price-compare">${esc(
+          window.BeaLuxeStore ? window.BeaLuxeStore.formatMoney(item.price, item.currency) : `₦${Number(item.price).toLocaleString()}`
+        )}</span>`
+      : "";
+    return `<div class="product-price"><span>${esc(formatted)}</span>${compareHtml}</div>`;
   };
 
   // ======================================================================
@@ -142,18 +165,64 @@ document.addEventListener("DOMContentLoaded", () => {
   const renderProducts = () => {
     if (!productsContainer) return;
 
+    const { status, error } = window.BeaLuxeStore
+      ? window.BeaLuxeStore.getCatalogStatus()
+      : { status: "ready", error: null };
+
+    if (status === "loading") {
+      productsContainer.innerHTML = `
+        <div class="catalog-state-box">
+          <div class="catalog-spinner" aria-hidden="true"></div>
+          <div class="catalog-state-title">Loading curated pieces...</div>
+          <p class="catalog-state-desc">Fetching the latest Bea Luxe NG catalog.</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (status === "error") {
+      const shopUrl = safeUrl(window.BeaLuxeStore?.HOSTED_SHOP_URL, "#");
+      productsContainer.innerHTML = `
+        <div class="catalog-state-box">
+          <div class="catalog-state-title">Unable to load catalog</div>
+          <p class="catalog-state-desc">${esc(error || "Something went wrong while connecting to the store.")}</p>
+          <div class="catalog-state-actions">
+            <button type="button" class="btn-dark" id="retry-catalog-btn">Retry</button>
+            <a href="${esc(shopUrl)}" target="_blank" rel="noopener noreferrer" class="btn-outline">Visit Hosted Store →</a>
+          </div>
+        </div>
+      `;
+      document.getElementById("retry-catalog-btn")?.addEventListener("click", () => {
+        window.BeaLuxeStore?.retryCatalog();
+      });
+      return;
+    }
+
+    if (!Array.isArray(PRODUCTS) || PRODUCTS.length === 0) {
+      const shopUrl = safeUrl(window.BeaLuxeStore?.HOSTED_SHOP_URL, "#");
+      productsContainer.innerHTML = `
+        <div class="catalog-state-box">
+          <div class="catalog-state-title">No products available yet</div>
+          <p class="catalog-state-desc">Our latest pieces are being updated. Please check back shortly or visit our hosted shop.</p>
+          <div class="catalog-state-actions">
+            <a href="${esc(shopUrl)}" target="_blank" rel="noopener noreferrer" class="btn-dark">Visit Hosted Store →</a>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     let filtered = PRODUCTS.filter((item) => {
       const matchCat = activeCategory === "All" || item.category === activeCategory;
       const q = activeSearch.toLowerCase().trim();
       const matchSearch =
         q === "" ||
         item.name.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
+        (item.description || "").toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
 
-    // If "All" is active with no search query, prioritize featured pieces & cap at 8
     if (activeCategory === "All" && activeSearch.trim() === "") {
       filtered = filtered
         .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
@@ -164,9 +233,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (filtered.length === 0) {
       productsContainer.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 1rem;">
-          <p style="color: var(--text-muted); font-size: 1rem;">No pieces found matching this search.</p>
-          <button class="btn-dark" style="margin-top: 1rem;" id="reset-filter-btn">Reset filter</button>
+        <div class="catalog-state-box">
+          <div class="catalog-state-title">No matching pieces found</div>
+          <p class="catalog-state-desc">Try clearing your search or selecting another category.</p>
+          <button type="button" class="btn-dark" id="reset-filter-btn">Reset filter</button>
         </div>
       `;
       document.getElementById("reset-filter-btn")?.addEventListener("click", () => {
@@ -181,22 +251,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     productsContainer.innerHTML = filtered
       .map((item, index) => {
-        const waMsg = encodeURIComponent(
-          `Hello Bea Luxe, I would like to inquire about "${item.name}" (Ref: ${item.id}).`
-        );
-        const waUrl = `https://wa.me/${getPrimaryPhone()}?text=${waMsg}`;
         const detailUrl = `product.html?id=${encodeURIComponent(item.id)}`;
+        const orderUrl = safeUrl(item.orderUrl || window.BeaLuxeStore?.HOSTED_SHOP_URL, "#");
         const isAvailable = item.available !== false;
         const delayClass = `delay-${(index % 4) + 1}`;
+        const primaryImg = safeUrl(
+          (Array.isArray(item.images) && item.images[0]) || item.image,
+          "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=700&q=80"
+        );
 
         return `
         <article class="product-card reveal-fade-up ${delayClass}">
           <div class="product-image-box">
             ${item.featured ? `<span class="badge-featured">Featured</span>` : ""}
-            <a href="${detailUrl}" class="product-image-link" aria-label="View details for ${item.name}">
+            <a href="${esc(detailUrl)}" class="product-image-link" aria-label="View details for ${esc(item.name)}">
               <img 
-                src="${item.image}" 
-                alt="${item.name}" 
+                src="${esc(primaryImg)}" 
+                alt="${esc(item.name)}" 
                 loading="lazy"
                 onerror="this.src='https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=700&q=80'"
               >
@@ -205,7 +276,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
           <div class="product-info">
             <div class="product-meta-row">
-              <a href="collections.html?category=${encodeURIComponent(item.category)}" class="product-cat-pill">${item.category}</a>
+              <a href="collections.html?category=${encodeURIComponent(item.category)}" class="product-cat-pill">${esc(item.category)}</a>
               <span class="product-status-verified ${isAvailable ? "" : "soldout"}">
                 ${isAvailable ? `
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -217,25 +288,25 @@ document.addEventListener("DOMContentLoaded", () => {
               </span>
             </div>
 
-            <h3 class="product-title" title="${item.name}">
-              <a href="${detailUrl}" class="product-title-link">${item.name}</a>
+            <h3 class="product-title" title="${esc(item.name)}">
+              <a href="${esc(detailUrl)}" class="product-title-link">${esc(item.name)}</a>
             </h3>
 
-            ${formatPrice(item.price)}
+            ${formatPrice(item)}
 
             <div class="product-card-actions">
-              <a href="${detailUrl}" class="btn-card-details">
+              <a href="${esc(detailUrl)}" class="btn-card-details">
                 <span>Details</span>
                 <span style="font-size: 0.9em;">→</span>
               </a>
-              <button class="btn-card-add-cart" onclick="BeaLuxeCart.addToCart('${item.id}', 1)" title="Add to Selection">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                  <line x1="3" y1="6" x2="21" y2="6"></line>
-                  <path d="M16 10a4 4 0 0 1-8 0"></path>
-                </svg>
-                <span>+ Cart</span>
-              </button>
+              ${isAvailable ? `
+                <a href="${esc(orderUrl)}" target="_blank" rel="noopener noreferrer" class="btn-card-add-cart" title="Order ${esc(item.name)}">
+                  <span>Order</span>
+                  <span style="font-size: 0.85em;">↗</span>
+                </a>
+              ` : `
+                <span class="btn-card-add-cart" style="opacity: 0.55; cursor: not-allowed;" aria-disabled="true">Sold out</span>
+              `}
             </div>
           </div>
         </article>
@@ -268,29 +339,24 @@ document.addEventListener("DOMContentLoaded", () => {
   // ======================================================================
   const renderHomepageFilterPills = () => {
     if (!filterPillsWrap || typeof PRODUCTS === "undefined") return;
-    const baseOrder = [
-      ["All", "All"],
-      ["Unisex Wears", "Unisex Wears"],
-      ["Footwear", "Footwear"],
-      ["Bags", "Bags"],
-      ["Perfumes", "Perfumes"],
-      ["Fashion Accessories", "Accessories"],
-      ["Kitchen Items", "Kitchen"],
-      ["Household Items", "Household"]
-    ];
-    const knownSet = new Set(baseOrder.map(([cat]) => cat));
-    const extras = [];
+    const friendlyLabels = {
+      "Fashion Accessories": "Accessories",
+      "Kitchen Items": "Kitchen",
+      "Household Items": "Household"
+    };
+    const seen = new Set();
+    const categories = [];
     PRODUCTS.forEach((p) => {
-      if (p.category && !knownSet.has(p.category)) {
-        knownSet.add(p.category);
-        extras.push([p.category, p.category]);
+      if (p.category && !seen.has(p.category)) {
+        seen.add(p.category);
+        categories.push([p.category, friendlyLabels[p.category] || p.category]);
       }
     });
 
-    filterPillsWrap.innerHTML = [...baseOrder, ...extras]
+    filterPillsWrap.innerHTML = [["All", "All"], ...categories]
       .map(
         ([cat, label]) =>
-          `<button class="filter-btn${activeCategory === cat ? " active" : ""}" data-filter="${cat}">${label}</button>`
+          `<button class="filter-btn${activeCategory === cat ? " active" : ""}" data-filter="${esc(cat)}">${esc(label)}</button>`
       )
       .join("");
   };
