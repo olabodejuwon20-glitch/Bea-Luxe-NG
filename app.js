@@ -12,8 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const productsContainer = document.getElementById("products-grid-container");
   const filterPillsWrap = document.getElementById("catalogue-filter-pills");
   const searchInput = document.getElementById("catalogue-search");
-  const mobileToggle = document.getElementById("mobile-toggle");
-  const mobileDrawer = document.getElementById("mobile-drawer");
   const viewAllBtn = document.getElementById("view-all-prod-btn");
   const siteHeader = document.querySelector(".site-header");
 
@@ -100,29 +98,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // ======================================================================
   // 4. ANIMATED MOBILE DRAWER
   // ======================================================================
-  if (mobileToggle && mobileDrawer) {
-    mobileToggle.addEventListener("click", () => {
-      const isOpen = mobileDrawer.classList.contains("open");
-      if (isOpen) {
-        mobileDrawer.classList.remove("open");
-        mobileToggle.classList.remove("open");
-        document.body.style.overflow = "";
-      } else {
-        mobileDrawer.classList.add("open");
-        mobileToggle.classList.add("open");
-        document.body.style.overflow = "hidden";
-      }
-    });
-
-    // Close drawer when a nav link is clicked
-    mobileDrawer.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        mobileDrawer.classList.remove("open");
-        mobileToggle.classList.remove("open");
-        document.body.style.overflow = "";
-      });
-    });
-  }
 
   // ======================================================================
   // 5. SAFE ESCAPING & CURRENCY FORMATTING
@@ -382,20 +357,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ======================================================================
-  // 8. CATEGORY TILE CLICK HANDLERS (Navigate to Collections Page)
-  // ======================================================================
-  document.querySelectorAll(".cat-tile").forEach((tile) => {
-    tile.addEventListener("click", () => {
-      const cat = tile.getAttribute("data-cat");
-      if (cat && cat !== "All") {
-        window.location.href = `collections.html?category=${encodeURIComponent(cat)}`;
-      } else {
-        window.location.href = "collections.html";
-      }
-    });
-  });
-
-  // ======================================================================
   // 9. VIEW ALL LINK
   // ======================================================================
   if (viewAllBtn) {
@@ -424,7 +385,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const target = document.querySelector(targetId);
         if (target) {
           e.preventDefault();
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          target.scrollIntoView({ behavior: "auto", block: "start" });
         }
       }
     });
@@ -448,6 +409,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const sliderContainer = document.getElementById("hero-slider");
 
     if (!slides.length) return;
+    slides.forEach(slide => slide.inert = !slide.classList.contains("active"));
 
     let currentSlide = 0;
     const delayMs =
@@ -459,6 +421,7 @@ document.addEventListener("DOMContentLoaded", () => {
       currentSlide = index;
 
       slides.forEach((slide, i) => {
+        slide.inert = i !== index;
         if (i === currentSlide) {
           slide.classList.add("active");
         } else {
@@ -503,6 +466,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     const startAutoplay = () => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       if (activeHeroInterval) clearInterval(activeHeroInterval);
       activeHeroInterval = setInterval(nextSlide, delayMs);
     };

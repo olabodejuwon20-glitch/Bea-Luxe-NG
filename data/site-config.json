@@ -22,7 +22,7 @@
         "id": "slide-1",
         "image": "images/hero-slide-1.jpg",
         "alt": "Bea Luxe NG Sky Blue Ribbed Skater Dress",
-        "badgeText": "Slide 1 • Sky Blue Skater Dress",
+        "badgeText": "Sky Blue Skater Dress",
         "linkedProductId": "sky-blue-ribbed-skater-dress",
         "active": true
       },
@@ -30,7 +30,7 @@
         "id": "slide-2",
         "image": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80",
         "alt": "Dual-Zone Digital Touch Air Fryer (8.5L) - Bea Luxe NG",
-        "badgeText": "Slide 2 • Dual-Zone Touch Air Fryer",
+        "badgeText": "Dual-Zone Touch Air Fryer",
         "linkedProductId": "dual-zone-digital-air-fryer",
         "active": true
       },
@@ -38,7 +38,7 @@
         "id": "slide-3",
         "image": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80",
         "alt": "Curated Lifestyle Pieces: Folded linen shirt, ceramic vase, perfume & bag",
-        "badgeText": "Slide 3 • Curated Lifestyle Finds",
+        "badgeText": "Curated Lifestyle Finds",
         "linkedProductId": "",
         "active": true
       }

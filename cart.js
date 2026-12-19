@@ -100,7 +100,6 @@ const BeaLuxeCart = (() => {
 
     saveCart();
     if (!silent) {
-      showToast(`Added to your selection`);
       openDrawer();
     }
   };
@@ -148,12 +147,15 @@ const BeaLuxeCart = (() => {
     }
   };
 
+  let cartTrigger;
   const openDrawer = () => {
     const drawer = document.getElementById("bea-luxe-cart-drawer");
     const overlay = document.getElementById("bea-luxe-cart-overlay");
     if (drawer && overlay) {
       renderDrawerItems();
+      if (!drawer.classList.contains("open")) cartTrigger = document.activeElement;
       drawer.classList.add("open");
+      drawer.querySelector(".cart-drawer-close").focus({preventScroll:true});
       overlay.classList.add("open");
       document.body.classList.add("drawer-open");
       document.body.style.overflow = "hidden";
@@ -165,6 +167,7 @@ const BeaLuxeCart = (() => {
     const overlay = document.getElementById("bea-luxe-cart-overlay");
     if (drawer && overlay) {
       drawer.classList.remove("open");
+      if (cartTrigger && cartTrigger.isConnected) cartTrigger.focus({preventScroll:true});
       overlay.classList.remove("open");
       document.body.classList.remove("drawer-open");
       document.body.style.overflow = "";
@@ -462,6 +465,8 @@ const BeaLuxeCart = (() => {
     const drawer = document.createElement("div");
     drawer.id = "bea-luxe-cart-drawer";
     drawer.className = "cart-drawer";
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-label", "Your selection");
     drawer.innerHTML = `
       <div class="cart-drawer-header">
         <div>

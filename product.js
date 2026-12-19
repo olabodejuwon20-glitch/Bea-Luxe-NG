@@ -10,33 +10,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const detailContainer = document.getElementById("product-detail-container");
   const toastEl = document.getElementById("toast-notification");
 
-  const mobileToggle = document.getElementById("mobile-toggle");
-  const mobileDrawer = document.getElementById("mobile-drawer");
   const siteHeader = document.querySelector(".site-header");
 
   // Mobile drawer & Header Scroll
-  if (mobileToggle && mobileDrawer) {
-    mobileToggle.addEventListener("click", () => {
-      const isOpen = mobileDrawer.classList.contains("open");
-      if (isOpen) {
-        mobileDrawer.classList.remove("open");
-        mobileToggle.classList.remove("open");
-        document.body.style.overflow = "";
-      } else {
-        mobileDrawer.classList.add("open");
-        mobileToggle.classList.add("open");
-        document.body.style.overflow = "hidden";
-      }
-    });
-
-    mobileDrawer.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        mobileDrawer.classList.remove("open");
-        mobileToggle.classList.remove("open");
-        document.body.style.overflow = "";
-      });
-    });
-  }
 
   window.addEventListener("scroll", () => {
     if (siteHeader) {
@@ -440,7 +416,7 @@ document.addEventListener("DOMContentLoaded", () => {
               <line x1="3" y1="6" x2="21" y2="6"></line>
               <path d="M16 10a4 4 0 0 1-8 0"></path>
             </svg>
-            <span>Add to Selection / Cart</span>
+            <span>Add to cart</span>
           </button>
 
           <div class="product-secondary-actions">

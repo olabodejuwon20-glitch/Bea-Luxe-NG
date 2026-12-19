@@ -17,8 +17,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const spotlightDesc = document.getElementById("spotlight-desc");
   const clearFilterBtn = document.getElementById("clear-filter-btn");
 
-  const mobileToggle = document.getElementById("mobile-toggle");
-  const mobileDrawer = document.getElementById("mobile-drawer");
   const siteHeader = document.querySelector(".site-header");
 
   // Category Curatorial Descriptions
@@ -46,28 +44,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // ======================================================================
   // 1. MOBILE DRAWER & HEADER SCROLL
   // ======================================================================
-  if (mobileToggle && mobileDrawer) {
-    mobileToggle.addEventListener("click", () => {
-      const isOpen = mobileDrawer.classList.contains("open");
-      if (isOpen) {
-        mobileDrawer.classList.remove("open");
-        mobileToggle.classList.remove("open");
-        document.body.style.overflow = "";
-      } else {
-        mobileDrawer.classList.add("open");
-        mobileToggle.classList.add("open");
-        document.body.style.overflow = "hidden";
-      }
-    });
-
-    mobileDrawer.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        mobileDrawer.classList.remove("open");
-        mobileToggle.classList.remove("open");
-        document.body.style.overflow = "";
-      });
-    });
-  }
 
   window.addEventListener("scroll", () => {
     if (siteHeader) {

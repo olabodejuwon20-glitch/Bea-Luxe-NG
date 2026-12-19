@@ -243,27 +243,20 @@ window.BeaLuxeStore = (() => {
         .map((card, idx) => {
           const delayClass = `delay-${(idx % 5) + 1}`;
           return `
-            <div class="category-visual-card cat-tile ${escapeHtml(card.theme || 'card-peach')} reveal-fade-up active ${delayClass}" data-cat="${escapeHtml(card.category || 'All')}">
+            <a href="collections.html?category=${encodeURIComponent(card.category || 'All')}" class="category-visual-card cat-tile ${escapeHtml(card.theme || 'card-peach')} reveal-fade-up active ${delayClass}" data-cat="${escapeHtml(card.category || 'All')}">
               <div class="category-card-img-wrap">
-                <img class="category-card-img" src="${escapeHtml(sanitizeUrl(card.image, ''))}" alt="${escapeHtml(card.title)}">
+                <img class="category-card-img" src="${escapeHtml(sanitizeUrl(card.image, ''))}" alt="" loading="lazy" onerror="this.parentElement.hidden=true">
               </div>
               <div class="category-card-info">
                 <span class="category-card-title">${escapeHtml(card.title)}</span>
                 <span class="category-card-count">${escapeHtml(card.countLabel || '')}</span>
                 <span class="category-card-arrow">→</span>
               </div>
-            </div>
+            </a>
           `;
         })
         .join('');
 
-      catGrid.querySelectorAll('.cat-tile').forEach((tile) => {
-        tile.addEventListener('click', () => {
-          const cat = tile.getAttribute('data-cat');
-          window.location.href =
-            cat && cat !== 'All' ? `collections.html?category=${encodeURIComponent(cat)}` : 'collections.html';
-        });
-      });
     }
 
     updateCatalogCounters();
