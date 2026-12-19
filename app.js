@@ -232,7 +232,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const delayClass = `delay-${(index % 4) + 1}`;
         const primaryImg = safeUrl(
           (Array.isArray(item.images) && item.images[0]) || item.image,
-          "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=700&q=80"
+          "images/unavailable.svg"
         );
 
         return `
@@ -244,7 +244,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 src="${esc(primaryImg)}" 
                 alt="${esc(item.name)}" 
                 loading="lazy"
-                onerror="this.src='https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=700&q=80'"
+                onerror="this.onerror=null;this.src='images/unavailable.svg'"
               >
             </a>
           </div>
@@ -397,18 +397,15 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeHeroInterval = null;
 
   const initHeroSlider = () => {
-    if (activeHeroInterval) {
-      clearInterval(activeHeroInterval);
-      activeHeroInterval = null;
-    }
-
     const slides = document.querySelectorAll(".hero-slide");
     const dots = document.querySelectorAll(".slider-dot");
     const prevBtn = document.getElementById("hero-prev-btn");
     const nextBtn = document.getElementById("hero-next-btn");
     const sliderContainer = document.getElementById("hero-slider");
 
-    if (!slides.length) return;
+    if (!slides.length || !nextBtn || nextBtn.dataset.bound) return;
+    nextBtn.dataset.bound = "true";
+    clearInterval(activeHeroInterval);
     slides.forEach(slide => slide.inert = !slide.classList.contains("active"));
 
     let currentSlide = 0;
@@ -430,6 +427,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       dots.forEach((dot, i) => {
+        dot.setAttribute("aria-pressed", String(i === currentSlide));
         if (i === currentSlide) {
           dot.classList.add("active");
         } else {
@@ -465,31 +463,29 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
 
-    const startAutoplay = () => {
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      if (activeHeroInterval) clearInterval(activeHeroInterval);
-      activeHeroInterval = setInterval(nextSlide, delayMs);
-    };
-
-    const stopAutoplay = () => {
-      if (activeHeroInterval) {
-        clearInterval(activeHeroInterval);
-        activeHeroInterval = null;
+    const pause = document.createElement("button");
+    pause.type = "button";
+    pause.className = "slider-playback";
+    sliderContainer.querySelector(".hero-slider-nav").append(pause);
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let paused = motion.matches;
+    function resetAutoplay(forcePlay = false) {
+      clearInterval(activeHeroInterval);
+      pause.textContent = paused ? "Play" : "Pause";
+      pause.setAttribute("aria-label", pause.textContent + " slideshow");
+      if (!paused && (forcePlay || !sliderContainer.matches(":hover, :focus-within"))) {
+        activeHeroInterval = setInterval(nextSlide, delayMs);
       }
-    };
-
-    const resetAutoplay = () => {
-      stopAutoplay();
-      startAutoplay();
-    };
-
-    if (sliderContainer && !sliderContainer.dataset.hoverBound) {
-      sliderContainer.dataset.hoverBound = "true";
-      sliderContainer.addEventListener("mouseenter", stopAutoplay);
-      sliderContainer.addEventListener("mouseleave", startAutoplay);
     }
-
-    startAutoplay();
+    pause.onclick = () => {
+      paused = !paused;
+      resetAutoplay(!paused);
+    };
+    sliderContainer.onmouseenter = sliderContainer.onfocusin = () => clearInterval(activeHeroInterval);
+    sliderContainer.onmouseleave = () => resetAutoplay();
+    sliderContainer.onfocusout = () => requestAnimationFrame(() => resetAutoplay());
+    showSlide(0);
+    resetAutoplay();
   };
 
   // ======================================================================

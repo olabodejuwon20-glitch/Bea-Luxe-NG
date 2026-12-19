@@ -79,7 +79,7 @@ const BeaLuxeCart = (() => {
   const addToCart = (productId, quantity = 1, silent = false) => {
     if (typeof PRODUCTS === "undefined") return;
     const product = PRODUCTS.find((p) => p.id === productId);
-    if (!product) return;
+    if (!product || product.available === false) return;
 
     const existing = cart.find((item) => item.id === productId);
     if (existing) {
@@ -153,7 +153,10 @@ const BeaLuxeCart = (() => {
     const overlay = document.getElementById("bea-luxe-cart-overlay");
     if (drawer && overlay) {
       renderDrawerItems();
-      if (!drawer.classList.contains("open")) cartTrigger = document.activeElement;
+      if (!drawer.classList.contains("open")) {
+        cartTrigger = document.activeElement.closest(".mobile-drawer")
+          ? document.querySelector("#mobile-toggle") : document.activeElement;
+      }
       drawer.classList.add("open");
       drawer.querySelector(".cart-drawer-close").focus({preventScroll:true});
       overlay.classList.add("open");
@@ -196,6 +199,21 @@ const BeaLuxeCart = (() => {
     }
 
     if (footer) footer.style.display = "block";
+    const products = cart.map(item => window.PRODUCTS.find(p => p.id === item.id));
+    const ready = window.BeaLuxeStore.getCatalogStatus().status === "ready";
+    const blocked = products.some(p => !p || p.available === false);
+    const summary = footer.querySelector(".cart-subtotal");
+    const checkout = footer.querySelector(".btn-checkout-wa");
+    checkout.disabled = !ready || blocked;
+    const priced = products.every(p => p?.effectivePrice != null && p.currency === products[0].currency);
+    if (!ready) summary.textContent = "Waiting for the catalogue. Refresh if needed.";
+    else if (blocked) summary.textContent = "Remove unavailable pieces to continue.";
+    else if (priced && shouldShowPrices()) {
+      const subtotal = products.reduce((sum, p, i) => sum + p.effectivePrice * cart[i].quantity, 0);
+      const value = document.createElement("strong");
+      value.textContent = window.BeaLuxeStore.formatMoney(subtotal, products[0].currency);
+      summary.replaceChildren("Subtotal", value);
+    } else summary.textContent = "Confirm pricing with our concierge.";
 
     const esc = (v) =>
       window.BeaLuxeStore
@@ -220,7 +238,7 @@ const BeaLuxeCart = (() => {
           : "";
         const itemImg = safeUrl(
           (liveProduct && ((Array.isArray(liveProduct.images) && liveProduct.images[0]) || liveProduct.image)) || item.image,
-          "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=300&q=80"
+          "images/unavailable.svg"
         );
         return `
         <div class="cart-item-card" data-id="${esc(item.id)}">
@@ -229,7 +247,7 @@ const BeaLuxeCart = (() => {
               src="${esc(itemImg)}" 
               alt="${esc(item.name)}" 
               class="cart-item-img"
-              onerror="this.src='https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=300&q=80'"
+              onerror="this.onerror=null;this.src='images/unavailable.svg'"
             >
           </a>
 
@@ -238,7 +256,7 @@ const BeaLuxeCart = (() => {
             <h4 class="cart-item-title">
               <a href="product.html?id=${encodeURIComponent(item.id)}" onclick="BeaLuxeCart.closeDrawer()">${esc(item.name)}</a>
             </h4>
-            ${priceTagHtml}
+            ${ready && (!liveProduct || liveProduct.available === false) ? "<strong>Unavailable</strong>" : priceTagHtml}
 
             <div class="cart-item-actions-row">
               <div class="cart-stepper">
@@ -280,7 +298,7 @@ const BeaLuxeCart = (() => {
 
     // Find candidates in target categories not in cart
     let candidates = PRODUCTS.filter(
-      (p) => !cartIds.has(p.id) && targetCategories.has(p.category)
+      (p) => p.available !== false && !cartIds.has(p.id) && targetCategories.has(p.category)
     );
 
     // Prioritize featured items
@@ -288,7 +306,7 @@ const BeaLuxeCart = (() => {
 
     // Fallback if not enough candidates
     if (candidates.length < 2) {
-      const extra = PRODUCTS.filter((p) => !cartIds.has(p.id) && !candidates.some((c) => c.id === p.id));
+      const extra = PRODUCTS.filter((p) => p.available !== false && !cartIds.has(p.id) && !candidates.some((c) => c.id === p.id));
       candidates = [...candidates, ...extra];
     }
 
@@ -309,21 +327,25 @@ const BeaLuxeCart = (() => {
       modalOverlay = document.createElement("div");
       modalOverlay.id = "bea-luxe-rec-overlay";
       modalOverlay.className = "rec-modal-overlay";
+      modalOverlay.setAttribute("role", "dialog");
+      modalOverlay.setAttribute("aria-label", "Recommended pieces");
+      modalOverlay.setAttribute("aria-modal", "true");
+      modalOverlay.onclick = e => { if (e.target === modalOverlay) closeRecommendationModal(); };
       document.body.appendChild(modalOverlay);
     }
 
-    // Determine headline context based on cart
-    const primaryCat = cart[0]?.category || "your selection";
+    // Render catalogue labels as plain text.
+    const escape = window.BeaLuxeStore.escapeHtml;
 
     modalOverlay.innerHTML = `
       <div class="rec-modal-card">
         <button class="rec-close-btn" onclick="BeaLuxeCart.closeRecommendationModal()" aria-label="Close modal">✕</button>
         
         <div class="rec-modal-header">
-          <span class="rec-modal-kicker">Complete Your Look</span>
-          <h3 class="rec-modal-title">Recommended Pairings</h3>
+          <span class="rec-modal-kicker">Optional extras</span>
+          <h3 class="rec-modal-title">You may also like</h3>
           <p class="rec-modal-sub">
-            Our stylists recommend pairing these complementary pieces with your chosen ${primaryCat}:
+            Add a piece or continue with your current selection.
           </p>
         </div>
 
@@ -332,15 +354,15 @@ const BeaLuxeCart = (() => {
             <div class="rec-item-card">
               <div class="rec-item-top">
                 <img 
-                  src="${item.image}" 
-                  alt="${item.name}" 
+                  src="${escape(item.image)}"
+                  alt="${escape(item.name)}"
                   class="rec-item-img"
-                  onerror="this.src='https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=300&q=80'"
+                  onerror="this.onerror=null;this.src='images/unavailable.svg'"
                 >
                 <div class="rec-item-details">
-                  <span class="rec-item-cat">${item.category}</span>
-                  <h4 class="rec-item-name">${item.name}</h4>
-                  ${item.price ? `<div class="rec-item-price">${getCurrencySymbol()}${Number(item.price).toLocaleString()}</div>` : ""}
+                  <span class="rec-item-cat">${escape(item.category)}</span>
+                  <h4 class="rec-item-name">${escape(item.name)}</h4>
+                  ${item.effectivePrice != null ? `<div class="rec-item-price">${getCurrencySymbol()}${Number(item.effectivePrice).toLocaleString()}</div>` : ""}
                 </div>
               </div>
               <button 
@@ -356,27 +378,27 @@ const BeaLuxeCart = (() => {
 
         <div class="rec-modal-footer">
           <button class="btn-continue-checkout" onclick="BeaLuxeCart.proceedToWhatsAppCheckout()">
-            <span>Proceed to WhatsApp Checkout</span>
+            <span>Continue to WhatsApp</span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
               <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
             </svg>
           </button>
-          <button class="btn-skip-checkout" onclick="BeaLuxeCart.proceedToWhatsAppCheckout()">
-            Skip and continue with current selection
-          </button>
+
         </div>
       </div>
     `;
 
     modalOverlay.classList.add("open");
     document.body.classList.add("modal-open");
+    modalOverlay.querySelector(".rec-close-btn").focus();
   };
 
   const closeRecommendationModal = () => {
     const modalOverlay = document.getElementById("bea-luxe-rec-overlay");
-    if (modalOverlay) {
+    if (modalOverlay?.classList.contains("open")) {
       modalOverlay.classList.remove("open");
       document.body.classList.remove("modal-open");
+      document.querySelector(".btn-checkout-wa").focus();
     }
   };
 
@@ -466,6 +488,7 @@ const BeaLuxeCart = (() => {
     drawer.id = "bea-luxe-cart-drawer";
     drawer.className = "cart-drawer";
     drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-modal", "true");
     drawer.setAttribute("aria-label", "Your selection");
     drawer.innerHTML = `
       <div class="cart-drawer-header">
@@ -484,6 +507,7 @@ const BeaLuxeCart = (() => {
       </div>
 
       <div class="cart-drawer-footer" id="cart-drawer-footer-actions">
+        <div class="cart-subtotal" aria-live="polite"></div>
         <div class="cart-drawer-assurance">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="1" y="3" width="15" height="13"></rect>

@@ -34,7 +34,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const urlParams = new URLSearchParams(window.location.search);
   let activeCategory = urlParams.get("category") || "All";
   let activeSearch = urlParams.get("q") || "";
-  let activeSort = "featured";
+  const requestedSort = urlParams.get("sort");
+  let activeSort = Array.from(sortSelect.options).some(o => o.value === requestedSort)
+    ? requestedSort : "featured";
+  sortSelect.value = activeSort;
 
   // If search was in URL, set input
   if (searchInput && activeSearch) {
@@ -95,6 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams();
     if (activeCategory !== "All") params.set("category", activeCategory);
     if (activeSearch.trim()) params.set("q", activeSearch.trim());
+    if (activeSort !== "featured") params.set("sort", activeSort);
     const newQuery = params.toString() ? `?${params.toString()}` : window.location.pathname;
     window.history.replaceState({}, "", newQuery);
   };
@@ -125,7 +129,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (status === "loading") {
         collectionsHeroDesc.textContent = "Loading our curated collection from Bea Luxe NG...";
       } else {
-        collectionsHeroDesc.textContent = `Browse our full edit of ${PRODUCTS.length} pieces across unisex wear, footwear, bags, perfumes, accessories and home essentials. Each item is thoughtfully sourced and ready for nationwide delivery.`;
+        collectionsHeroDesc.textContent = status === "ready"
+          ? `Explore ${PRODUCTS.length} pieces for your wardrobe and home. Nationwide delivery across Nigeria.`
+          : "Fashion, accessories and home essentials.";
       }
     }
     if (!filterPillsEl) return;
@@ -234,7 +240,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Apply Sorting
-    if (activeSort === "name-asc") {
+    if (activeSort.startsWith("price-")) {
+      const direction = activeSort === "price-asc" ? 1 : -1;
+      items.sort((a, b) => {
+        const x = a.effectivePrice, y = b.effectivePrice;
+        if (x == null || y == null) return Number(x == null) - Number(y == null);
+        return direction * (x - y);
+      });
+    } else if (activeSort === "name-asc") {
       items.sort((a, b) => a.name.localeCompare(b.name));
     } else if (activeSort === "name-desc") {
       items.sort((a, b) => b.name.localeCompare(a.name));
@@ -281,7 +294,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const delayClass = `delay-${(index % 4) + 1}`;
         const primaryImg = safeUrl(
           (Array.isArray(item.images) && item.images[0]) || item.image,
-          "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=700&q=80"
+          "images/unavailable.svg"
         );
 
         return `
@@ -293,7 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 src="${esc(primaryImg)}" 
                 alt="${esc(item.name)}" 
                 loading="lazy"
-                onerror="this.src='https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=700&q=80'"
+                onerror="this.onerror=null;this.src='images/unavailable.svg'"
               >
             </a>
           </div>
@@ -404,6 +417,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (clearFilterBtn) {
     clearFilterBtn.addEventListener("click", () => {
       activeCategory = "All";
+      activeSearch = "";
+      searchInput.value = "";
       updateActiveFilterButtons();
       renderCollections();
     });

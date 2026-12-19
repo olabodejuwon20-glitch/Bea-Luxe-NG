@@ -160,6 +160,48 @@ window.BeaLuxeStore = (() => {
     }
   }
 
+  // The published catalogue determines destinations and counts. Preserve
+  // editorial ordering, colours and imagery for unambiguous category cards.
+  function renderCategories() {
+    const grid = document.querySelector('.category-cards-grid');
+    if (!grid || catalogStatus !== 'ready') return;
+    const groups = new Map();
+    const cards = currentConfig.categoryCards || [];
+    for (const card of cards) groups.set(card.category, []);
+    for (const product of window.PRODUCTS) {
+      if (!groups.has(product.category)) groups.set(product.category, []);
+      groups.get(product.category).push(product);
+    }
+    const tiles = [];
+    for (const [category, items] of groups) {
+      if (!items.length) continue;
+      const matches = cards.filter(card => card.category === category);
+      const card = matches.length === 1 ? matches[0] : null;
+      const photo = card?.image || items.find(item => item.image)?.image;
+      const tile = document.createElement('a');
+      tile.className = 'category-visual-card cat-tile ' + (matches[0]?.theme || 'card-sand');
+      tile.href = 'collections.html?category=' + encodeURIComponent(category);
+      const label = card?.title || (category === 'Clothings' ? 'Clothing' : category);
+      tile.innerHTML = `
+        <div class="category-card-img-wrap"></div>
+        <div class="category-card-info">
+          <span class="category-card-title">${escapeHtml(label)}</span>
+          <span class="category-card-count">${items.length} ${items.length === 1 ? 'piece' : 'pieces'}</span>
+        </div>`;
+      if (photo) {
+        const image = new Image();
+        image.alt = '';
+        image.loading = 'lazy';
+        image.className = 'category-card-img';
+        image.onerror = () => image.parentElement.hidden = true;
+        image.src = sanitizeUrl(photo, '');
+        tile.firstElementChild.append(image);
+      } else tile.firstElementChild.hidden = true;
+      tiles.push(tile);
+    }
+    if (tiles.length) grid.replaceChildren(...tiles);
+  }
+
   function updateCatalogCounters() {
     const total = Array.isArray(window.PRODUCTS) ? window.PRODUCTS.length : 0;
     const distinctCats = new Set((window.PRODUCTS || []).map((p) => p.category).filter(Boolean));
@@ -235,28 +277,6 @@ window.BeaLuxeStore = (() => {
           </div>
         `;
       }
-    }
-
-    const catGrid = document.querySelector('.category-cards-grid');
-    if (catGrid && Array.isArray(cfg.categoryCards) && cfg.categoryCards.length > 0) {
-      catGrid.innerHTML = cfg.categoryCards
-        .map((card, idx) => {
-          const delayClass = `delay-${(idx % 5) + 1}`;
-          return `
-            <a href="collections.html?category=${encodeURIComponent(card.category || 'All')}" class="category-visual-card cat-tile ${escapeHtml(card.theme || 'card-peach')} reveal-fade-up active ${delayClass}" data-cat="${escapeHtml(card.category || 'All')}">
-              <div class="category-card-img-wrap">
-                <img class="category-card-img" src="${escapeHtml(sanitizeUrl(card.image, ''))}" alt="" loading="lazy" onerror="this.parentElement.hidden=true">
-              </div>
-              <div class="category-card-info">
-                <span class="category-card-title">${escapeHtml(card.title)}</span>
-                <span class="category-card-count">${escapeHtml(card.countLabel || '')}</span>
-                <span class="category-card-arrow">→</span>
-              </div>
-            </a>
-          `;
-        })
-        .join('');
-
     }
 
     updateCatalogCounters();
@@ -345,6 +365,7 @@ window.BeaLuxeStore = (() => {
       window.PRODUCTS.length = 0;
       window.PRODUCTS.push(...products);
       catalogStatus = 'ready';
+      renderCategories();
       catalogError = null;
     } catch (err) {
       window.PRODUCTS.length = 0;

@@ -125,6 +125,7 @@ function normalizeProduct(raw, index) {
 
   return {
     id: String(raw.id ?? raw.slug ?? `gobase-item-${index + 1}`),
+    sourceId: String(raw.source_id || raw.slug || ""),
     name: String(raw.name || raw.title || "Untitled Piece").trim(),
     category: String(rawCategory || "Curated").trim(),
     description: String(raw.description || raw.summary || "").trim(),

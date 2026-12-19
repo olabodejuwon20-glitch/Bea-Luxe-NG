@@ -175,7 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const product = PRODUCTS.find((p) => p.id === productId);
+    const product = PRODUCTS.find((p) => p.id === productId || (p.sourceId && p.sourceId === productId));
 
     if (!product) {
       detailContainer.innerHTML = `
@@ -248,7 +248,7 @@ document.addEventListener("DOMContentLoaded", () => {
       : (product.image ? [product.image] : []);
     const primaryImg = safeUrl(
       images[0],
-      "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80"
+      "images/unavailable.svg"
     );
 
     const thumbsHtml = images.length > 1
@@ -264,9 +264,9 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>`
       : "";
 
-    const variantsHtml = variants.length > 0
+    const variantsHtml = variants.length > 1 || (variants.length === 1 && variants[0].name !== "Option 1")
       ? `<div class="variant-selector-group">
-          <span class="variant-selector-label">Select Option / Variant</span>
+          <span class="variant-selector-label">Choose an option</span>
           <div class="variant-pills-wrap" id="detail-variant-pills">
             ${variants
               .map(
@@ -315,7 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
             src="${esc(primaryImg)}" 
             alt="${esc(product.name)}" 
             id="main-product-img"
-            onerror="this.src='https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80'"
+            onerror="this.onerror=null;this.src='images/unavailable.svg'"
           >
         </div>
 
@@ -360,8 +360,6 @@ document.addEventListener("DOMContentLoaded", () => {
           <h1 class="product-detail-title">${esc(product.name)}</h1>
           
           <div class="product-status-bar">
-            <span>Ref: <strong>${esc(product.id)}</strong></span>
-            <span>•</span>
             <span id="detail-dispatch-text" style="color: var(--forest-dark); font-weight: 500;">
               ${activeAvailable ? "Ready for Immediate Dispatch" : "Temporarily Sold Out"}
             </span>
@@ -386,16 +384,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         <!-- CTA Cluster -->
         <div class="product-cta-cluster">
-          <!-- Quantity Stepper -->
-          <div class="detail-quantity-row">
-            <span class="detail-quantity-label">Quantity:</span>
-            <div class="detail-stepper">
-              <button class="detail-stepper-btn" id="detail-qty-minus" aria-label="Decrease quantity">−</button>
-              <span class="detail-stepper-val" id="detail-qty-display">1</span>
-              <button class="detail-stepper-btn" id="detail-qty-plus" aria-label="Increase quantity">+</button>
-            </div>
-          </div>
-
           <!-- Primary Manual Order Link (orderUrl) -->
           <a
             href="${esc(activeOrderUrl)}"
@@ -408,6 +396,16 @@ document.addEventListener("DOMContentLoaded", () => {
             <span>${activeAvailable ? "Order This Piece" : "Currently Sold Out"}</span>
             <span style="font-size: 1.05em;">→</span>
           </a>
+
+          <!-- Quantity Stepper -->
+          <div class="detail-quantity-row">
+            <span class="detail-quantity-label">Cart quantity</span>
+            <div class="detail-stepper">
+              <button class="detail-stepper-btn" id="detail-qty-minus" aria-label="Decrease quantity">−</button>
+              <span class="detail-stepper-val" id="detail-qty-display">1</span>
+              <button class="detail-stepper-btn" id="detail-qty-plus" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
 
           <!-- Add to Cart / Selection Button -->
           <button class="btn-detail-add-cart" id="btn-add-to-cart-detail" ${activeAvailable ? "" : "disabled"}>
