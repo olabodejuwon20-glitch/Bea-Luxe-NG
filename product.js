@@ -137,7 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Render dynamic product details (runs on load & when live JSON updates)
   const urlParams = new URLSearchParams(window.location.search);
-  const productId = urlParams.get("id");
+  const productId = document.body.dataset.productId || urlParams.get("id");
 
   const renderProductDetail = () => {
     if (!detailContainer) return;
@@ -147,6 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
       : { status: "ready", error: null };
 
     if (status === "loading") {
+      if (detailContainer.querySelector("[data-preview]")) return;
       detailContainer.innerHTML = `
         <div class="catalog-state-box">
           <div class="catalog-spinner" aria-hidden="true"></div>
@@ -191,6 +192,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    const canonical = new URL("/products/" + encodeURIComponent(product.id), location.origin);
+    document.querySelector('link[rel="canonical"]').href = canonical.href;
     // Update Page Meta
     document.title = `${product.name} — Bea Luxe NG`;
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -311,7 +314,7 @@ document.addEventListener("DOMContentLoaded", () => {
             </span>
           </div>
 
-          <img 
+          <img fetchpriority="high"
             src="${esc(primaryImg)}" 
             alt="${esc(product.name)}" 
             id="main-product-img"

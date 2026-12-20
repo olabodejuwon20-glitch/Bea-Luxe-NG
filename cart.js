@@ -242,7 +242,7 @@ const BeaLuxeCart = (() => {
         );
         return `
         <div class="cart-item-card" data-id="${esc(item.id)}">
-          <a href="product.html?id=${encodeURIComponent(item.id)}" class="cart-item-thumb-link" onclick="BeaLuxeCart.closeDrawer()">
+          <a href="/products/${encodeURIComponent(item.id)}" class="cart-item-thumb-link" onclick="BeaLuxeCart.closeDrawer()">
             <img 
               src="${esc(itemImg)}" 
               alt="${esc(item.name)}" 
@@ -254,7 +254,7 @@ const BeaLuxeCart = (() => {
           <div class="cart-item-details">
             <span class="cart-item-cat">${esc(item.category)}</span>
             <h4 class="cart-item-title">
-              <a href="product.html?id=${encodeURIComponent(item.id)}" onclick="BeaLuxeCart.closeDrawer()">${esc(item.name)}</a>
+              <a href="/products/${encodeURIComponent(item.id)}" onclick="BeaLuxeCart.closeDrawer()">${esc(item.name)}</a>
             </h4>
             ${ready && (!liveProduct || liveProduct.available === false) ? "<strong>Unavailable</strong>" : priceTagHtml}
 

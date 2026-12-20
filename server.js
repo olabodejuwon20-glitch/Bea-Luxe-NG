@@ -43,6 +43,8 @@ const MIME_TYPES = {
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain',
   '.ico': 'image/x-icon'
 };
 
@@ -54,6 +56,11 @@ const API_HANDLERS = {
 
 const server = http.createServer(async (req, res) => {
   const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
+
+  if (reqPath === '/sitemap.xml' || reqPath.startsWith('/products/')) {
+    req.query = reqPath === '/sitemap.xml' ? {sitemap:'1'} : {id:reqPath.slice(10)};
+    return require('./api/seo')(req, res);
+  }
 
   if (reqPath.startsWith('/api/')) {
     const handler = API_HANDLERS[reqPath];

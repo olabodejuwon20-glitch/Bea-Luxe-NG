@@ -3,14 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bea Luxe NG — Everyday pieces, elevated.</title>
-  <meta name="description" content="Bea Luxe NG is a lifestyle store offering luxury unisex wears, footwear, bags, perfumes, fashion accessories, kitchen items and household essentials.">
-  
-  <!-- 2 Clean Modern Fonts: Plus Jakarta Sans (Headings) + Inter (Body/UI) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-
+  <title>Bea Luxe NG | Fashion, Perfumes & Home Essentials in Nigeria</title>
+  <meta name="description" content="Shop unisex clothing, shoes, bags, perfumes, kitchenware and home accessories at Bea Luxe NG. Order online or via WhatsApp for delivery across Nigeria.">
+  <link rel="canonical" href="https://bealuxe-ng.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bea Luxe NG">
+  <meta property="og:title" content="Bea Luxe NG | Fashion, Perfumes & Home Essentials in Nigeria">
+  <meta property="og:description" content="Shop unisex clothing, shoes, bags, perfumes, kitchenware and home accessories at Bea Luxe NG. Order online or via WhatsApp for delivery across Nigeria.">
+  <meta property="og:url" content="https://bealuxe-ng.vercel.app/">
+  <meta property="og:image" content="https://bealuxe-ng.vercel.app/images/hero-slide-1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#163024">
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://gobase-silk.vercel.app" crossorigin>
+  <link rel="modulepreload" href="https://gobase-silk.vercel.app/gobase.js">
+  <link rel="preload" href="fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" src="gobase-client.js"></script>
+  <script defer src="store-loader.js"></script>
+  <script defer src="storefront.js"></script>
+  <script defer src="cart.js"></script>
+  <script defer src="app.js"></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "OnlineStore", "name": "Bea Luxe NG", "url": "https://bealuxe-ng.vercel.app/", "description": "Shop unisex clothing, shoes, bags, perfumes, kitchenware and home accessories at Bea Luxe NG. Order online or via WhatsApp for delivery across Nigeria.", "areaServed": "Nigeria", "image": "https://bealuxe-ng.vercel.app/images/hero-slide-1.jpg"}</script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -131,7 +144,7 @@
               <!-- Slide 1 (Active Default): Sky Blue Skater Dress -->
               <div class="hero-slide active" data-slide="0">
                 <div class="hero-inner-photo">
-                  <img 
+                  <img fetchpriority="high" width="457" height="561"
                     src="images/hero-slide-1.jpg" 
                     alt="Bea Luxe NG Sky Blue Ribbed Skater Dress"
                   >
@@ -145,8 +158,8 @@
               <!-- Slide 2: Dual-Zone Digital Touch Air Fryer (8.5L) -->
               <div class="hero-slide" data-slide="1">
                 <div class="hero-inner-photo">
-                  <img 
-                    src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80" 
+                  <img decoding="async"
+                    data-src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80"
                     alt="Dual-Zone Digital Touch Air Fryer (8.5L) - Bea Luxe NG"
                   >
                   <div class="hero-slide-badge">
@@ -159,8 +172,8 @@
               <!-- Slide 3: Handpicked Lifestyle Essentials Still -->
               <div class="hero-slide" data-slide="2">
                 <div class="hero-inner-photo">
-                  <img 
-                    src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80" 
+                  <img decoding="async"
+                    data-src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80"
                     alt="Curated Lifestyle Pieces: Folded linen shirt, ceramic vase, perfume & bag"
                   >
                   <div class="hero-slide-badge">
@@ -282,7 +295,7 @@
           <!-- Photo Right (Folded blanket, leather sandals, woven basket, ceramic bowl) -->
           <div class="reveal-fade-up delay-2">
             <div class="story-photo-box">
-              <img 
+              <img loading="lazy" decoding="async"
                 src="https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80" 
                 alt="Woven lifestyle items, leather slides, textured blanket and ceramic bowl"
               >
@@ -304,7 +317,7 @@
           <!-- Card 1: Paul Mbingo -->
           <div class="popular-review-card reveal-fade-up delay-1">
             <div class="review-card-top">
-              <img class="review-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80" alt="Paul Mbingo">
+              <img loading="lazy" decoding="async" class="review-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80" alt="Paul Mbingo">
               <div class="review-user-info">
                 <span class="review-user-name">Paul Mbingo</span>
                 <span class="review-badge-verified">
@@ -327,7 +340,7 @@
           <!-- Card 2: Marion Ngayi -->
           <div class="popular-review-card reveal-fade-up delay-2">
             <div class="review-card-top">
-              <img class="review-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="Marion Ngayi">
+              <img loading="lazy" decoding="async" class="review-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="Marion Ngayi">
               <div class="review-user-info">
                 <span class="review-user-name">Marion Ngayi</span>
                 <span class="review-badge-verified">
@@ -350,7 +363,7 @@
           <!-- Card 3: Wendy Vanel -->
           <div class="popular-review-card reveal-fade-up delay-3">
             <div class="review-card-top">
-              <img class="review-avatar" src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=150&q=80" alt="Wendy Vanel">
+              <img loading="lazy" decoding="async" class="review-avatar" src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=150&q=80" alt="Wendy Vanel">
               <div class="review-user-info">
                 <span class="review-user-name">Wendy Vanel</span>
                 <span class="review-badge-verified">
@@ -373,7 +386,7 @@
           <!-- Card 4: Mercy Mbingo -->
           <div class="popular-review-card reveal-fade-up delay-4">
             <div class="review-card-top">
-              <img class="review-avatar" src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80" alt="Mercy Mbingo">
+              <img loading="lazy" decoding="async" class="review-avatar" src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80" alt="Mercy Mbingo">
               <div class="review-user-info">
                 <span class="review-user-name">Mercy Mbingo</span>
                 <span class="review-badge-verified">
@@ -482,10 +495,5 @@
   </a>
 
   <!-- Scripts -->
-  <script type="module" src="gobase-client.js"></script>
-  <script src="store-loader.js"></script>
-  <script src="storefront.js"></script>
-  <script src="cart.js"></script>
-  <script src="app.js"></script>
 </body>
 </html>

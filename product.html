@@ -3,14 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>Piece Details — Bea Luxe NG | Everyday pieces, elevated.</title>
-  <meta name="description" content="View detailed product information, materials, and ordering details for Bea Luxe NG luxury lifestyle pieces.">
-
-  <!-- 2 Clean Modern Fonts: Plus Jakarta Sans (Headings) + Inter (Body/UI) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-
+  <title>Product details | Bea Luxe NG</title>
+  <meta name="description" content="Explore product details, pricing and availability at Bea Luxe NG. Order online for delivery across Nigeria.">
+  <link rel="canonical" href="https://bealuxe-ng.vercel.app/product.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bea Luxe NG">
+  <meta property="og:title" content="Product details | Bea Luxe NG">
+  <meta property="og:description" content="Explore product details, pricing and availability at Bea Luxe NG. Order online for delivery across Nigeria.">
+  <meta property="og:url" content="https://bealuxe-ng.vercel.app/product.html">
+  <meta property="og:image" content="https://bealuxe-ng.vercel.app/images/hero-slide-1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#163024">
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://gobase-silk.vercel.app" crossorigin>
+  <link rel="modulepreload" href="https://gobase-silk.vercel.app/gobase.js">
+  <link rel="preload" href="fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" src="gobase-client.js"></script>
+  <script defer src="store-loader.js"></script>
+  <script defer src="storefront.js"></script>
+  <script defer src="cart.js"></script>
+  <script defer src="product.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -23,17 +35,17 @@
     <div class="container">
       <div class="header-inner">
         <!-- Logo -->
-        <a href="index.html" class="brand-title">
+        <a href="/" class="brand-title">
           Bea Luxe <span>NG</span>
         </a>
 
         <!-- Desktop Navigation -->
         <nav>
           <ul class="nav-links">
-            <li><a href="index.html" class="nav-link">Home</a></li>
+            <li><a href="/" class="nav-link">Home</a></li>
             <li><a href="collections.html" class="nav-link">Collections</a></li>
-            <li><a href="index.html#about" class="nav-link">About</a></li>
-            <li><a href="index.html#contact" class="nav-link">Contact</a></li>
+            <li><a href="/#about" class="nav-link">About</a></li>
+            <li><a href="/#contact" class="nav-link">Contact</a></li>
           </ul>
         </nav>
 
@@ -79,7 +91,7 @@
   <!-- Mobile Drawer (Smooth Slide-in) -->
   <div class="mobile-drawer" id="mobile-drawer">
     <ul class="mobile-nav-list">
-      <li class="mobile-nav-item"><a href="index.html">Home</a></li>
+      <li class="mobile-nav-item"><a href="/">Home</a></li>
       <li class="mobile-nav-item"><a href="collections.html">Collections</a></li>
       <li class="mobile-nav-item">
         <a href="#" onclick="event.preventDefault(); BeaLuxeCart.openDrawer();" style="display: flex; align-items: center; justify-content: space-between;">
@@ -87,8 +99,8 @@
           <span class="cart-badge-count" style="display: none; position: static; width: auto; height: auto; min-width: 22px; padding: 2px 7px; border-radius: 9999px;">0</span>
         </a>
       </li>
-      <li class="mobile-nav-item"><a href="index.html#about">About</a></li>
-      <li class="mobile-nav-item"><a href="index.html#contact">Contact</a></li>
+      <li class="mobile-nav-item"><a href="/#about">About</a></li>
+      <li class="mobile-nav-item"><a href="/#contact">Contact</a></li>
     </ul>
     <div style="margin-top: 1.5rem;">
       <a href="https://wa.me/2348162040699" target="_blank" rel="noopener" class="header-order-btn" style="width: 100%; justify-content: center;">
@@ -171,10 +183,10 @@
         <div class="footer-links-col">
           <div class="footer-heading">Navigate</div>
           <ul class="footer-links-list">
-            <li><a href="index.html">Home</a></li>
+            <li><a href="/">Home</a></li>
             <li><a href="collections.html">All Collections</a></li>
-            <li><a href="index.html#about">Our Story</a></li>
-            <li><a href="index.html#contact">Contact</a></li>
+            <li><a href="/#about">Our Story</a></li>
+            <li><a href="/#contact">Contact</a></li>
           </ul>
         </div>
 
@@ -199,10 +211,5 @@
   <div class="toast-msg" id="toast-notification">Notification</div>
 
   <!-- Scripts -->
-  <script type="module" src="gobase-client.js"></script>
-  <script src="store-loader.js"></script>
-  <script src="storefront.js"></script>
-  <script src="cart.js"></script>
-  <script src="product.js"></script>
 </body>
 </html>

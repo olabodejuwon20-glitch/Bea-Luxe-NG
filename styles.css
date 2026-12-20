@@ -3683,3 +3683,19 @@ body.menu-open .floating-wa-exact { visibility: hidden; }
   .hero-slider-nav { gap:.65rem; }
   .hero-slider-dots { gap:.7rem; }
 }
+
+@font-face {
+  font-family:'Inter'; font-weight:100 900; font-display:swap;
+  src:url('fonts/inter.woff2') format('woff2');
+}
+@font-face {
+  font-family:'Plus Jakarta Sans'; font-weight:200 800; font-display:swap;
+  src:url('fonts/plus-jakarta-sans.woff2') format('woff2');
+}
+/* Paint the first screen without waiting for the scroll observer. */
+.hero-grid > .reveal-fade-up, .collections-hero .reveal-fade-up,
+.product-detail-section .reveal-fade-up {
+  opacity:1; transform:none; transition:none;
+}
+.reveal-fade-up { will-change:auto; }
+.product-card.reveal-fade-up { transition-delay:0s; transition-duration:.2s; }

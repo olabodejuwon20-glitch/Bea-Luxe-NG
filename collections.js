@@ -288,7 +288,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     productsContainer.innerHTML = items
       .map((item, index) => {
-        const detailUrl = `product.html?id=${encodeURIComponent(item.id)}`;
+        const detailUrl = `/products/${encodeURIComponent(item.id)}`;
         const orderUrl = safeUrl(item.orderUrl || window.BeaLuxeStore?.HOSTED_SHOP_URL, "#");
         const isAvailable = item.available !== false;
         const delayClass = `delay-${(index % 4) + 1}`;

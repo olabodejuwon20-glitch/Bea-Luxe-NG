@@ -137,6 +137,15 @@ document.addEventListener("DOMContentLoaded", () => {
   // ======================================================================
   const HOMEPAGE_LIMIT = 8;
 
+  // Keep below-fold product photography out of the initial hero download.
+  const imageObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.src = entry.target.dataset.src;
+      imageObserver.unobserve(entry.target);
+    }
+  }, {rootMargin:"350px"}) : null;
+
   const renderProducts = () => {
     if (!productsContainer) return;
 
@@ -224,9 +233,10 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    imageObserver?.disconnect();
     productsContainer.innerHTML = filtered
       .map((item, index) => {
-        const detailUrl = `product.html?id=${encodeURIComponent(item.id)}`;
+        const detailUrl = `/products/${encodeURIComponent(item.id)}`;
         const orderUrl = safeUrl(item.orderUrl || window.BeaLuxeStore?.HOSTED_SHOP_URL, "#");
         const isAvailable = item.available !== false;
         const delayClass = `delay-${(index % 4) + 1}`;
@@ -241,7 +251,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ${item.featured ? `<span class="badge-featured">Featured</span>` : ""}
             <a href="${esc(detailUrl)}" class="product-image-link" aria-label="View details for ${esc(item.name)}">
               <img 
-                src="${esc(primaryImg)}" 
+                data-src="${esc(primaryImg)}"
                 alt="${esc(item.name)}" 
                 loading="lazy"
                 onerror="this.onerror=null;this.src='images/unavailable.svg'"
@@ -288,6 +298,11 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
       })
       .join("");
+    productsContainer.querySelectorAll("img[data-src]").forEach(image => {
+      if (imageObserver) imageObserver.observe(image);
+      else image.src = image.dataset.src;
+    });
+
 
     // Re-observe dynamically rendered product cards for scroll-reveal
     const newRevealEls = productsContainer.querySelectorAll(".reveal-fade-up");
@@ -416,6 +431,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (index < 0) index = slides.length - 1;
       if (index >= slides.length) index = 0;
       currentSlide = index;
+      const photo = slides[index].querySelector("img[data-src]");
+      if (photo) {
+        photo.src = photo.dataset.src;
+        photo.removeAttribute("data-src");
+      }
 
       slides.forEach((slide, i) => {
         slide.inert = i !== index;

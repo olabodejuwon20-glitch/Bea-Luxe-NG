@@ -242,7 +242,7 @@ window.BeaLuxeStore = (() => {
       if (slider && activeSlides.length > 0) {
         const slidesHtml = activeSlides
           .map((slide, idx) => {
-            const imgTag = `<img src="${escapeHtml(sanitizeUrl(slide.image, ''))}" alt="${escapeHtml(slide.alt || slide.badgeText || 'Bea Luxe NG Feature')}">`;
+            const imgTag = `<img ${idx === 0 ? 'fetchpriority="high" src' : 'decoding="async" data-src'}="${escapeHtml(sanitizeUrl(slide.image, ''))}" alt="${escapeHtml(slide.alt || slide.badgeText || 'Bea Luxe NG Feature')}">`;
             const innerContent = slide.linkedProductId
               ? `<a href="product.html?id=${encodeURIComponent(slide.linkedProductId)}" style="display:block;width:100%;height:100%;">${imgTag}</a>`
               : imgTag;
@@ -311,7 +311,7 @@ window.BeaLuxeStore = (() => {
           return `
             <div class="popular-review-card reveal-fade-up active ${delayClass}">
               <div class="review-card-top">
-                <img class="review-avatar" src="${escapeHtml(sanitizeUrl(rev.avatar, ''))}" alt="${escapeHtml(rev.name)}">
+                <img loading="lazy" decoding="async" class="review-avatar" src="${escapeHtml(sanitizeUrl(rev.avatar, ''))}" alt="${escapeHtml(rev.name)}">
                 <div class="review-user-info">
                   <span class="review-user-name">${escapeHtml(rev.name)}</span>
                   ${
@@ -382,7 +382,7 @@ window.BeaLuxeStore = (() => {
   async function hydrateFromLive() {
     // 1. Load site configuration (announcement, hero, reviews, story, contact)
     try {
-      const cfgRes = await fetch('data/site-config.json', { cache: 'no-store' });
+      const cfgRes = await fetch('data/site-config.json');
       if (cfgRes.ok) {
         const liveConfig = await cfgRes.json();
         if (liveConfig && typeof liveConfig === 'object') {
